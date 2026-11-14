@@ -4,7 +4,7 @@
 
 网站根路径 `/` 为单屏全景的动态 3D 城市官网：带有品牌标识的玻璃科技楼、编剧与摄制街区延伸到画面之外，人物与摄影设备持续动画；汽车固定停放，车轮保持静止。首页展示全屏城市场景、楼宇墙面视频、左上品牌标志、右上“进入创作中心”直达入口，以及右下播放/暂停和复位两个按钮，支持自由拖动探索，并尊重系统减少动态效果偏好。
 
-桌面与手机均通过右上入口进入位于 `/home` 的原有带侧栏创作中心。创作中心与工作空间使用统一的深色风格，包含 ForgeKit 专属标志与原创模块封面。Studio 和 3D 工作台在创作中心并列展示，各自内部通过“返回创作中心”回到 `/home`。样式规范见 [UI 说明](docs/design/ui-theme.md)，素材与生成提示词见 [设计素材记录](docs/design/ui-art-prompts.md)。本轮官网与创作中心拆分尚未部署。
+桌面与手机均通过右上入口进入位于 `/home` 的原有带侧栏创作中心。创作中心与工作空间使用统一的深色风格，包含 ForgeKit 专属标志与原创模块封面。Studio 和 3D 工作台在创作中心并列展示，各自内部通过“返回创作中心”回到 `/home`。样式规范见 [UI 说明](docs/design/ui-theme.md)，素材与生成提示词见 [设计素材记录](docs/design/ui-art-prompts.md)。本轮官网与创作中心改版已于 2026-11-14 部署，见 [发布记录](docs/releases/2026-11-14-city-website.md)。
 
 楼宇墙面循环播放本地 `public/videos/forge-city-demo.mp4`，包含用户提供的完整 189 秒音轨；视频声音是页面唯一背景音乐，播放音量为 18%。浏览器允许时尝试自动播放，拦截时可用右下播放按钮或首次画布交互解锁；播放/暂停按钮同步控制场景、视频和声音。楼宇屋顶及竖向边缘的彩色 LED 灯带通过 Web Audio 分析这一个视频的低、中、高频能量，驱动平滑的亮度与颜色变化；无声音、暂停或系统要求减少动态时保持静态发光。原始 MP3 保留为来源文件，页面使用一个 video，没有独立音频播放器、音量条或音乐信息面板。文件信息及旧素材历史见[音乐来源记录](docs/third-party/city-music.md)。
 
@@ -185,7 +185,9 @@ npm start
 
 2026-11-14 已部署剧本、人物、人物资产库及人物档案图片的服务端分页和检索，当时应用代码版本为 `e4ff2ac6bad5f2bf245a05c4d7a2ae0b3bacf2de`，OpenAPI 为 1.2.0。入口为 [工作室](https://forgekit.cn/studio/login) 和 [人物资产库](https://forgekit.cn/studio/assets)。继续使用现有 MySQL、COS 图片和生产环境配置，无需数据迁移。上线验证覆盖分页、组合检索、统计总数、已有图片读取、登录及简历静态资源。
 
-2026-11-14 随后已部署 3D 导演台、独立邮箱密码账户、侧栏、私有项目和个人 Agent Token。当前 release 为 `20261114-0a6a8ee1d109`，入口为 [3D 工作台](https://forgekit.cn/workbench)。发布内容取自完整工作树，源码树为 `0a6a8ee1d1093fb0a0c3145ebfce9a78ed022aaf`，基于提交 `9d5458688ead55c727118d9da79b9da093aff964`，未自动提交本地修改；服务器 release 中的 `deploy-manifest.json` 记录源码树和归档 SHA-256。已在 Linux 构建并确认工作台表结构就绪，保留历史游客项目和 Studio 数据。候选端口及公网 HTTPS 均通过注册登录、项目隔离、分页检索、个人 Token、场景读写、版本冲突和静态资源验证，临时测试账号及其项目、Token、会话已清理。切换前的 PM2 配置保存在 `/etc/forgekit/backups/20261114-0a6a8ee1d109/`，旧 release 保留用于回退。
+2026-11-14 随后已部署 3D 导演台、独立邮箱密码账户、侧栏、私有项目和个人 Agent Token。当时 release 为 `20261114-0a6a8ee1d109`，入口为 [3D 工作台](https://forgekit.cn/workbench)。发布内容取自完整工作树，源码树为 `0a6a8ee1d1093fb0a0c3145ebfce9a78ed022aaf`，基于提交 `9d5458688ead55c727118d9da79b9da093aff964`，未自动提交本地修改；服务器 release 中的 `deploy-manifest.json` 记录源码树和归档 SHA-256。已在 Linux 构建并确认工作台表结构就绪，保留历史游客项目和 Studio 数据。候选端口及公网 HTTPS 均通过注册登录、项目隔离、分页检索、个人 Token、场景读写、版本冲突和静态资源验证，临时测试账号及其项目、Token、会话已清理。切换前的 PM2 配置保存在 `/etc/forgekit/backups/20261114-0a6a8ee1d109/`，旧 release 保留用于回退。
+
+当前线上 release 为 `20261114-e25016e6e23b`，对应已提交并推送的应用代码 `e25016e6e23b1ec56b8a037124983dd773ad1e56`。本轮上线全站深色 UI、全屏动态城市官网、独立 `/home` 创作中心，以及墙面视频与统一背景音乐；两个工作空间继续独立。候选服务与公网 HTTPS 的只读检查通过，沿用现有 MySQL、COS 和生产配置。详细校验与回退位置见 [城市官网发布记录](docs/releases/2026-11-14-city-website.md)。
 
 - 代码在 `/opt/forgekit/releases/<release>/`，使用 Linux 上构建的 Next.js standalone 产物，并复制 `.next/static`（如有 `public` 也需复制）到 standalone 目录。
 - PM2 应用名为 `forgekit`，配置在 `/etc/forgekit/ecosystem.config.cjs`；Node 通过 `--env-file=/etc/forgekit/studio.env` 加载生产环境变量，监听 `127.0.0.1:3001`。PM2 已保存进程列表，并启用开机恢复。

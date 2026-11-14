@@ -15,7 +15,7 @@ Its creation entry opens the sidebar-based creator center at `/home`, which host
 | `/studio/*` | Studio and its separate authentication |
 | `/workbench/*` | 3D director workspace and its separate authentication |
 
-Workspace return links open `/home`. Creator center brand links and login-page home links open `/`. The independent `/resume` experience stays accessible only by its direct URL; neither the website nor the creator center adds a Resume entry. The homepage split is a local change and has not been deployed.
+Workspace return links open `/home`. Creator center brand links and login-page home links open `/`. The independent `/resume` experience stays accessible only by its direct URL; neither the website nor the creator center adds a Resume entry. This revision was deployed on 2026-11-14 as release `20261114-e25016e6e23b`; see the [production release record](../releases/2026-11-14-city-website.md).
 
 ## Foundation
 
@@ -64,3 +64,5 @@ The current wall-video revision passed TypeScript and production build checks. A
 The scene checks separately verified reduced-motion stillness with zero visual frame callbacks, WebGL context loss/restoration, and a failed video returning to its poster while the city remained ready. Navigating to `/home` removed the live video and canvas, paused the retained video reference, cleared its source, and left zero pending video-frame callbacks, with no page errors. An initial development-route timeout was resolved by a successful navigation retest. The fallback cover was regenerated from the actual 1480×1000 city canvas as `public/visuals/forge-film-city.webp` (174,946 bytes), with twelve detailed actors, five vehicles and thirty-nine props loaded and no browser errors.
 
 Earlier route-split, downloaded-model, welcome-title and independent-music checks are historical. They covered the creator center and workspaces, 27 earlier homepage assertions, model loading/fallback and context restoration, the removed welcome animations, and 20 assertions for the former independent audio player. Their reports and screenshots remain unchanged; `artifacts/landing/music-browser-report.json` does not describe the current wall-video controller. Earlier authenticated checks used `forge_studio_test` and removed temporary fixtures; public homepage checks remain read-only.
+
+Release `20261114-e25016e6e23b` also passed 29 read-only production-browser checks across desktop and 390px/320px mobile layouts: all city models loaded, the wall video provided the sole soundtrack, real gestures unlocked playback, pause/resume/reset worked, and navigation to `/home` closed the audio graph and removed the media node. Studio and Workbench authentication pages loaded and anonymous APIs denied access. No browser errors or write requests were observed; see the [release record](../releases/2026-11-14-city-website.md).
