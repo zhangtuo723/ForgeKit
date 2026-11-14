@@ -103,7 +103,9 @@ export function createCityWallDisplay(params: Params) {
   }
   function playing() {
     if (disposed) return;
-    if (!allowed()) { video.pause(); return; }
+    // Primary playback intent lives in its controller and can change inside
+    // a resume gesture before React refreshes this visual state.
+    if (params.silentLoop && !allowed()) { video.pause(); return; }
     hasStarted = true; syncVisual(); redraw();
   }
   function pause() { if (!disposed) { cancelDecodedFrame(); syncVisual(); redraw(); } }
@@ -168,7 +170,7 @@ export function createCityWallDisplay(params: Params) {
       const before = allowed(); state = { ...next }; const after = allowed();
       if (params.silentLoop) transportRevision++;
       if (before !== after) params.onPlaybackAllowedChange?.(after);
-      if (!after) video.pause();
+      if (!after && params.silentLoop) video.pause();
       syncVisual(); syncSilentPlayback(); redraw();
     },
     refresh() {

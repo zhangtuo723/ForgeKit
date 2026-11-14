@@ -113,12 +113,18 @@ export function createCityMusic(audio: HTMLMediaElement, options: {
     else void start();
   }
   function failed() { stop("error"); }
+  function enforcePlaybackIntent() {
+    if (!disposed && (!enabled || !allowed || document.hidden)) {
+      audio.pause(); publish(enabled ? "paused" : "off");
+    }
+  }
   function externalPause() {
     if (!disposed && allowed && (status === "playing" || status === "muted") && audio.paused && !document.hidden) {
       enabled = false; options.onEnabled(false); publish("off");
     }
   }
   audio.addEventListener("error", failed);
+  audio.addEventListener("playing", enforcePlaybackIntent);
   audio.addEventListener("pause", externalPause);
   document.addEventListener("visibilitychange", visibility);
 
@@ -170,6 +176,7 @@ export function createCityMusic(audio: HTMLMediaElement, options: {
       if (disposed) return;
       disposed = true; generation++;
       audio.removeEventListener("error", failed);
+      audio.removeEventListener("playing", enforcePlaybackIntent);
       audio.removeEventListener("pause", externalPause);
       document.removeEventListener("visibilitychange", visibility);
       audio.pause(); audio.removeAttribute("src"); audio.load();
