@@ -5,6 +5,10 @@ npm-debug.log*
 # 依赖目录（必须忽略，体积大且可通过 package.json 重新生成）
 node_modules/
 
+# Python skill bytecode
+__pycache__/
+*.py[cod]
+
 # 构建输出目录（不同工具生成的目录名可能不同）
 dist/
 build/

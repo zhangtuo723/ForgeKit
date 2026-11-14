@@ -1,21 +1,21 @@
 ---
 name: forge-studio-api
-description: 通过 Agent API 连接 ForgeKit 幕间 Studio，查询或编辑剧本、人物和图片资产。用于工作室接入配置、连接排查及创作数据操作；修改网站源码、部署或数据库运维时不使用。
+description: 通过 Agent API 连接 ForgeKit 幕间 Studio，查询或编辑剧本、人物和图片资产。用于工作室接入配置、连接排查及创作数据操作；3D 导演台使用 forge-director-api，修改网站源码、部署或数据库运维时不使用。
 ---
 
-# 幕间 Studio Agent 接入
+# ForgeKit Agent 接入
 
-供工作室使用方安装到自己的 Agent 环境中，通过随附的 [Python CLI](scripts/forge_studio.py) 与工作室网页共享创作数据。要求 Python 3.10+，只用标准库，无需安装依赖。常用操作直接执行脚本，避免临时编写 HTTP 客户端。
+通过随附的 [Python CLI](scripts/forge_studio.py) 操作幕间 Studio 创作数据。要求 Python 3.10+，只用标准库，无需安装依赖。常用操作直接执行脚本，避免临时编写 HTTP 客户端。
 
 ## 连接配置
 
-- 服务地址固定为 `https://forgekit.cn/api/studio`，已写在脚本中，无需配置地址环境变量。
-- `FORGE_API_KEY`：由用户在 `/studio/integrations` 创建并配置到调用进程环境中的独立 Agent 密钥。缺少时请用户配置；完整密钥仅在创建时显示一次，不能通过 API 找回。
-- 脚本从调用进程环境读取 `FORGE_API_KEY`，自动添加 Bearer 认证并拒绝重定向；不读取 `.env.local`，不接受命令行密钥参数。不要将真实密钥写入文件、命令字面量、日志或回复，也不要输出整个环境。
-- `read` 密钥允许 GET；`write` 密钥允许 GET、POST、PATCH、DELETE，有效期为 30、90 或 365 天。Bearer 请求不需要网页 Cookie 或 Origin。
-- Agent 密钥不能管理其他密钥、修改管理员设置或调用旧管理模块。接入使用业务 API，不直接读写 MySQL、COS，也不读取服务端凭证来绕过接口。
+- 地址固定为 `https://forgekit.cn/api/studio`，已写在脚本中，无需配置地址环境变量。
+- `FORGE_API_KEY`：由用户在 `/studio/integrations` 创建的 Studio Agent 密钥。仅在创建时显示一次，不能通过 API 找回。
+- 脚本只读取调用进程环境中的 `FORGE_API_KEY`，不读取 `.env.local`，不接受命令行密钥或地址覆盖，并拒绝重定向。不要把真实密钥写入文件、命令字面量、日志或回复，也不要输出整个环境。
+- `read` 密钥允许 GET，`write` 密钥允许业务写入；Bearer 请求不需要网页 Cookie 或 Origin。密钥不能管理其他密钥或管理员设置，不直接访问数据库和 COS。
+- 本 skill 不操作 3D 导演台，也不读取导演台的独立 Token。导演台场景任务使用单独的 forge-director-api skill。
 
-首次接入或排查连接时，先执行 `overview` 验证认证和连通性，再执行 `openapi` 获取接口定义。两者均需认证；不要创建测试剧本来探测连接。后续按需查询 OpenAPI 的字段、枚举和限制，不复制维护另一份完整接口规范。
+首次连接时执行 `overview` 验证认证和连通性，再按需执行 `openapi` 获取接口字段、枚举和限制，不创建测试剧本来探测连接。
 
 ## 执行脚本
 
@@ -50,7 +50,7 @@ python scripts/forge_studio.py scripts update SCRIPT_ID --revision 7 --content-f
 | 工作室统计 / 最近 100 条日志 | `overview` / `activities` |
 | 接口定义 | `openapi`，可选 `--output studio-openapi.json` |
 
-CLI 成功退出码为 0，stdout 保留 API 的 `{"data": ...}` 包装；OpenAPI 输出原始定义对象。错误退出码为 1，stderr 输出 `{"error": "...", "status": 409}`（无 HTTP 响应时省略 status）；命令用法错误退出码为 2。文件下载/导出直接保存原始字节，stdout 仅返回路径和大小，已有文件不会被覆盖。默认超时 30 秒，可在子命令前设置 `--timeout 60`。脚本不会自动重试请求，也不会自动获取 revision 后覆盖旧草稿。
+CLI 成功退出码为 0，stdout 保留 API 的 `{"data": ...}` 包装；OpenAPI 输出原始定义对象。错误退出码为 1，stderr 输出 `{"error": "...", "status": 409}`（无 HTTP 响应时省略 status）；命令用法错误退出码为 2。文件下载/导出返回路径和大小；已有文件不会被覆盖。默认超时 30 秒，可在子命令前设置 `--timeout 60`。脚本不会自动重试请求，也不会自动获取 revision 后覆盖旧草稿。
 
 ## 定位与读取
 

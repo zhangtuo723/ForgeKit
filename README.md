@@ -1,6 +1,14 @@
 # ForgeKit
 
-基于 Next.js、React、TypeScript 和 MySQL 的模块化工作空间。包含「幕间 Studio」剧本创作与人物资产管理系统，以及「DDS」3D 交互简历。工作室网页与外部 Agent 使用同一套业务接口和数据；简历是独立的静态页面。
+基于 Next.js、React、TypeScript 和 MySQL 的模块化工作空间。包含「幕间 Studio」剧本创作与人物资产管理系统、具有独立邮箱账户的 3D 导演台 / 预演台，以及「DDS」3D 交互简历。工作台账户和 Agent Token 与剧本 Studio 分开；简历是独立的静态页面。
+
+网站根路径 `/` 为单屏全景的动态 3D 城市官网：带有品牌标识的玻璃科技楼、编剧与摄制街区延伸到画面之外，人物与摄影设备持续动画；汽车固定停放，车轮保持静止。首页展示全屏城市场景、楼宇墙面视频、左上品牌标志、右上“进入创作中心”直达入口，以及右下播放/暂停和复位两个按钮，支持自由拖动探索，并尊重系统减少动态效果偏好。
+
+桌面与手机均通过右上入口进入位于 `/home` 的原有带侧栏创作中心。创作中心与工作空间使用统一的深色风格，包含 ForgeKit 专属标志与原创模块封面。Studio 和 3D 工作台在创作中心并列展示，各自内部通过“返回创作中心”回到 `/home`。样式规范见 [UI 说明](docs/design/ui-theme.md)，素材与生成提示词见 [设计素材记录](docs/design/ui-art-prompts.md)。本轮官网与创作中心拆分尚未部署。
+
+楼宇墙面循环播放本地 `public/videos/forge-city-demo.mp4`，包含用户提供的完整 189 秒音轨；视频声音是页面唯一背景音乐，播放音量为 18%。浏览器允许时尝试自动播放，拦截时可用右下播放按钮或首次画布交互解锁；播放/暂停按钮同步控制场景、视频和声音。楼宇屋顶及竖向边缘的彩色 LED 灯带通过 Web Audio 分析这一个视频的低、中、高频能量，驱动平滑的亮度与颜色变化；无声音、暂停或系统要求减少动态时保持静态发光。原始 MP3 保留为来源文件，页面使用一个 video，没有独立音频播放器、音量条或音乐信息面板。文件信息及旧素材历史见[音乐来源记录](docs/third-party/city-music.md)。
+
+官网城市使用 8 款带骨骼动画的现代人物、3 款车辆及 16 款树木/街景/棚内家具/城堡布景模型，均为本地保存且附有来源记录的 CC0 资源。模型异步加载并保留简化回退。树木、车辆和城堡采用加深的局部配色；车辆与城堡通过 `material.color` 乘原有 atlas 保留纹理细节，无新增纹理，人物肤色与全局光照保持原有设置。来源、原始许可和转换记录见 [城市模型记录](docs/third-party/city-models.md)。
 
 ## 功能
 
@@ -11,6 +19,7 @@
 - 人物资产：多图上传、拖拽、剪贴板图片粘贴、预览、重命名、下载、删除。
 - Agent API：独立密钥、只读/读写权限、有效期、撤销、调用示例与 OpenAPI 文档。
 - 工作台、真实操作日志、工作空间设置、数据库管理员账号登录。
+- 3D 导演台 / 预演台：独立邮箱注册登录，侧栏管理个人资料、私有项目和自己的 Agent Token；角色与白模布置、多机位、路径和时间线预演、自动保存与草稿恢复、本地 PNG / WebM 导出。Agent 只操作 Token 所属用户已有项目的场景，与 Studio Token 互不通用。仓库内附调用 skill。见 [模块说明](docs/workbench.md)。
 
 初始剧本库和人物库为空，不生成演示内容。旧版数据已保留，原项目/成员界面跳转到剧本/人物页面。
 
@@ -34,13 +43,19 @@ npm run dev
 
 ## 模块地址
 
-网站根路径 `/` 是公开模块入口。剧本工作室的页面统一位于 `/studio/*`，API 统一位于 `/api/studio/*`，为后续模块保留独立地址空间。
+网站根路径 `/` 是公开的 3D 城市官网，通过右上“进入创作中心”入口进入 `/home`，再选择独立的工作空间。剧本工作室的页面统一位于 `/studio/*`，API 统一位于 `/api/studio/*`，为后续模块保留独立地址空间。
 
-对应源码分别放在 `src/app/studio/` 和 `src/app/api/studio/`。这里使用实际路由目录隔离模块，不设置全站 `basePath`；后续功能可新增同级模块目录，并在根页面的模块列表中加入入口。
+对应源码分别放在 `src/app/studio/` 和 `src/app/api/studio/`。这里使用实际路由目录隔离模块，不设置全站 `basePath`；后续功能可新增同级模块目录，并在 `/home` 创作中心的模块列表中加入入口。
 
 | 用途 | 地址 |
 | --- | --- |
+| 3D 城市官网（公开，无需登录） | `/` |
+| 创作中心与独立工作空间入口（公开，无需登录） | `/home` |
 | DDS 交互简历（公开，无需登录） | `/resume` |
+| 3D 导演台 / 预演台项目管理 | `/workbench` |
+| 3D 导演台编辑器 | `/workbench/{id}` |
+| 3D 工作台登录 / 注册 | `/workbench/login`、`/workbench/register` |
+| 3D 工作台个人资料 / Agent Token | `/workbench/profile`、`/workbench/integrations` |
 | 登录 | `/studio/login` |
 | 工作台 | `/studio/dashboard`（`/studio` 会跳转到这里） |
 | 剧本库与编辑器 | `/studio/scripts`、`/studio/scripts/{id}` |
@@ -52,7 +67,7 @@ npm run dev
 
 ## DDS 交互简历
 
-`/resume` 在构建时预渲染，页面不请求 MySQL、COS 或 GitHub API，不需要管理员登录。正文包括 DDS 的工作经历、三个核实过公开 README 的开源项目及技术方向；姓名使用 DDS，不展示学校、联系方式或内部部门。项目说明维护在 `src/components/resume/portfolio-data.ts`，工作经历维护在 `ResumeExperience.tsx`，来源链接直接指向公开仓库。
+`/resume` 仅通过 URL 直接访问，官网和 `/home` 创作中心不展示交互简历入口。页面在构建时预渲染，不请求 MySQL、COS 或 GitHub API，不需要管理员登录。正文包括 DDS 的工作经历、三个核实过公开 README 的开源项目及技术方向；姓名使用 DDS，不展示学校、联系方式或内部部门。项目说明维护在 `src/components/resume/portfolio-data.ts`，工作经历维护在 `ResumeExperience.tsx`，来源链接直接指向公开仓库。
 
 Three.js 滨水创作街区占满页面背景：弧形展馆、锯齿屋顶工坊、圆窗摄影馆与经历步道分别组成地标。支持环视、平移、缩放、WASD 漫游、日夜主题、地标聚焦和视角重置。静止时按需渲染，水面与小船动画默认关闭；重复建筑细节实例化，阴影图只在初始化、主题切换和上下文恢复时更新，不运行实时反射或后处理。浏览器无法运行 WebGL 时保留概念图封面和全部简历入口。
 
@@ -154,6 +169,8 @@ python skills/forge-studio-api/scripts/forge_studio.py scripts list
 
 脚本不读取服务端 `.env.local`，也不接受命令行密钥参数。剧本更新必须显式传入读取到的 `--revision`，409 冲突会直接返回；写入不会自动重试。离线测试使用本地模拟 HTTP 服务和合成密钥，运行 `python -B -m unittest discover -s skills/forge-studio-api/scripts -p test_forge_studio.py`，不连接正式工作室。
 
+3D 导演台使用独立的 [`skills/forge-director-api/`](skills/forge-director-api/SKILL.md) 与 `forge_director.py`，仅通过 `FORGE_WORKBENCH_API_KEY` 读取用户在工作台侧栏创建的 Token。它只按明确项目 ID 读取、修改该账户的已有场景，不创建、列出或管理项目；与剧本 skill、`FORGE_API_KEY` 和 Studio Token 不互通。使用示例：`python skills/forge-director-api/scripts/forge_director.py get PROJECT_ID --output scene.json`。两套 skill 的仓库分发目录与全局安装分别同步维护。
+
 ## 构建与部署
 
 ```bash
@@ -166,9 +183,11 @@ npm start
 
 2026-11-07 已部署 DDS 滨水交互简历，入口为 [https://forgekit.cn/resume](https://forgekit.cn/resume)，当时部署的代码版本为 `442d6ff8a537c29761887a11d09f79fdbd90704e`。2026-11-06 替换旧站时未备份旧站。
 
-2026-11-14 已部署剧本、人物、人物资产库及人物档案图片的服务端分页和检索，当前应用代码版本为 `e4ff2ac6bad5f2bf245a05c4d7a2ae0b3bacf2de`，OpenAPI 为 1.2.0。入口为 [工作室](https://forgekit.cn/studio/login) 和 [人物资产库](https://forgekit.cn/studio/assets)。继续使用现有 MySQL、COS 图片和生产环境配置，无需数据迁移。上线验证覆盖分页、组合检索、统计总数、已有图片读取、登录及简历静态资源。
+2026-11-14 已部署剧本、人物、人物资产库及人物档案图片的服务端分页和检索，当时应用代码版本为 `e4ff2ac6bad5f2bf245a05c4d7a2ae0b3bacf2de`，OpenAPI 为 1.2.0。入口为 [工作室](https://forgekit.cn/studio/login) 和 [人物资产库](https://forgekit.cn/studio/assets)。继续使用现有 MySQL、COS 图片和生产环境配置，无需数据迁移。上线验证覆盖分页、组合检索、统计总数、已有图片读取、登录及简历静态资源。
 
-- 代码在 `/opt/forgekit/releases/<commit>/`，使用 Linux 上构建的 Next.js standalone 产物，并复制 `.next/static`（如有 `public` 也需复制）到 standalone 目录。
+2026-11-14 随后已部署 3D 导演台、独立邮箱密码账户、侧栏、私有项目和个人 Agent Token。当前 release 为 `20261114-0a6a8ee1d109`，入口为 [3D 工作台](https://forgekit.cn/workbench)。发布内容取自完整工作树，源码树为 `0a6a8ee1d1093fb0a0c3145ebfce9a78ed022aaf`，基于提交 `9d5458688ead55c727118d9da79b9da093aff964`，未自动提交本地修改；服务器 release 中的 `deploy-manifest.json` 记录源码树和归档 SHA-256。已在 Linux 构建并确认工作台表结构就绪，保留历史游客项目和 Studio 数据。候选端口及公网 HTTPS 均通过注册登录、项目隔离、分页检索、个人 Token、场景读写、版本冲突和静态资源验证，临时测试账号及其项目、Token、会话已清理。切换前的 PM2 配置保存在 `/etc/forgekit/backups/20261114-0a6a8ee1d109/`，旧 release 保留用于回退。
+
+- 代码在 `/opt/forgekit/releases/<release>/`，使用 Linux 上构建的 Next.js standalone 产物，并复制 `.next/static`（如有 `public` 也需复制）到 standalone 目录。
 - PM2 应用名为 `forgekit`，配置在 `/etc/forgekit/ecosystem.config.cjs`；Node 通过 `--env-file=/etc/forgekit/studio.env` 加载生产环境变量，监听 `127.0.0.1:3001`。PM2 已保存进程列表，并启用开机恢复。
 - PM2 的 `cwd` 与 `script` 均明确指向当前 release，`script` 使用绝对路径。跨 release 切换时不能只修改 `cwd` 后 reload，否则 PM2 可能继续使用缓存的旧入口；切换后核对实际 `pm_exec_path`，再验证 `/resume` 的内容与构建资源。
 - nginx 使用 `/etc/nginx/conf.d/forgekit.conf`，通过现有 HTTPS 证书代理到应用，上传限制为 `12m`。

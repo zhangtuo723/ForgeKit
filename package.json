@@ -3,13 +3,18 @@
   "version": "2.0.0",
   "private": true,
   "scripts": {
+    "css:director": "node scripts/build-director-css.mjs",
+    "predev": "npm run css:director",
+    "prebuild": "npm run css:director",
     "dev": "node scripts/run-next.mjs dev",
     "build": "next build --webpack",
     "start": "node scripts/run-next.mjs start",
     "typecheck": "tsc --noEmit",
     "test:api": "node scripts/test-api.mjs",
     "test:studio": "node scripts/test-studio-api.mjs",
+    "test:workbench": "node scripts/test-workbench-api.mjs",
     "db:check": "node scripts/check-db.mjs",
+    "db:workbench": "node scripts/setup-workbench-db.mjs",
     "cos:check": "node scripts/check-cos.mjs",
     "cos:migrate": "node scripts/migrate-assets-to-cos.mjs",
     "cos:cleanup": "node scripts/cleanup-cos.mjs",
@@ -22,6 +27,8 @@
     "node": ">=22.13.0"
   },
   "dependencies": {
+    "@react-three/drei": "10.7.9",
+    "@react-three/fiber": "9.8.2",
     "cos-nodejs-sdk-v5": "^3.0.0",
     "lucide-react": "^1.7.0",
     "mysql2": "^3.24.6",
@@ -29,13 +36,18 @@
     "react": "19.3.1",
     "react-dom": "19.3.1",
     "sharp": "^0.35.5",
-    "three": "^0.187.0"
+    "three": "^0.187.0",
+    "webm-muxer": "5.1.4",
+    "zod": "4.4.3"
   },
   "devDependencies": {
+    "@tailwindcss/cli": "4.3.0",
     "@types/node": "^22.15.0",
     "@types/react": "^19.2.0",
     "@types/react-dom": "^19.2.0",
     "@types/three": "^0.187.0",
+    "postcss": "8.5.32",
+    "tailwindcss": "4.3.0",
     "typescript": "^5.7.2"
   }
 }

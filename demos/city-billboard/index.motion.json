@@ -1,0 +1,8 @@
+{
+  "duration": 13.5,
+  "assertions": [
+    { "kind": "staysInFrame", "selector": ".identity" },
+    { "kind": "staysInFrame", "selector": ".brand-lockup" },
+    { "kind": "keepsMoving", "withinSelector": ".stage", "maxStaticSec": 3 }
+  ]
+}

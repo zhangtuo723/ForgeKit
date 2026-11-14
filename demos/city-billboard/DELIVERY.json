@@ -1,0 +1,147 @@
+{
+  "video": {
+    "path": "public/videos/forge-city-demo.mp4",
+    "bytes": 13373855,
+    "duration": 189.083333,
+    "streams": [
+      {
+        "codec_type": "video",
+        "codec_name": "h264",
+        "width": 960,
+        "height": 540,
+        "r_frame_rate": "24/1",
+        "pix_fmt": "yuv420p",
+        "duration": "189.083333",
+        "bit_rate": "429032"
+      },
+      {
+        "codec_type": "audio",
+        "codec_name": "aac",
+        "r_frame_rate": "0/0",
+        "duration": "189.000000",
+        "sample_rate": "48000",
+        "channels": 2,
+        "bit_rate": "131262"
+      }
+    ],
+    "sha256": "df5b7830aafb5927f4d4fe0553ba0fab3bc3be8cbdcdb9a35675757f09de78ad",
+    "faststart": true
+  },
+  "visualMaster": {
+    "path": "public/videos/forge-city-visual-master.mp4",
+    "bytes": 3625603,
+    "duration": 13.5,
+    "width": 1280,
+    "height": 720,
+    "fps": 24,
+    "audio": false
+  },
+  "poster": {
+    "path": "public/videos/forge-city-demo-poster.webp",
+    "bytes": 8018,
+    "width": 960,
+    "height": 540,
+    "source": "Actual first frame of delivered MP4"
+  },
+  "audio": {
+    "source": "public/audio/forge-city-music.mp3",
+    "originalUnmodified": true,
+    "sourceSha256": "6076e51a2678bd8dd69c0647d4d916ae3165044bba882dcbb0e39012affa7a51",
+    "sourceMetadataDuration": 189.048163,
+    "sourceDecodedSampleFrames": 8334900,
+    "sourceSampleRate": 44100,
+    "completeDecodedDuration": 189.0,
+    "license": "User-supplied; no redistribution license inferred"
+  },
+  "verification": {
+    "hyperframesVersion": "0.9.45",
+    "check": "passed",
+    "errors": 0,
+    "intentionalWarnings": [
+      "Logo repeated as brand lockup and fixed identity",
+      "One continuous stage with internal phases"
+    ],
+    "fullDecode": "passed",
+    "contactSheetInspected": true,
+    "faststartVerified": true,
+    "firstLastFrameMeanAbsoluteRGBDifference": [
+      0.4398726851851852,
+      0.3900887345679012,
+      0.45817322530864196
+    ],
+    "animationMap": "reviewed: 11 deterministic tweens; intentional photographic overlaps and slow camera moves; final brand hold. Older helper counts base duration rather than repeat extent for accent.",
+    "offlineFontsPixelEquivalent": false,
+    "offlineFontSnapshotDifferences": [
+      {
+        "frame": "frame-00-at-0.0s.png",
+        "mean": [
+          0.01921657986111111,
+          0.018785807291666668,
+          0.01826171875
+        ],
+        "bbox": [
+          126,
+          64,
+          255,
+          84
+        ]
+      },
+      {
+        "frame": "frame-01-at-2.8s.png",
+        "mean": [
+          0.04562282986111111,
+          0.057001953125,
+          0.05708333333333333
+        ],
+        "bbox": [
+          77,
+          64,
+          258,
+          481
+        ]
+      },
+      {
+        "frame": "frame-02-at-7.2s.png",
+        "mean": [
+          0.023669704861111113,
+          0.03647786458333333,
+          0.037267795138888886
+        ],
+        "bbox": [
+          77,
+          64,
+          255,
+          260
+        ]
+      },
+      {
+        "frame": "frame-03-at-11.6s.png",
+        "mean": [
+          0.01921657986111111,
+          0.018785807291666668,
+          0.01826171875
+        ],
+        "bbox": [
+          126,
+          64,
+          255,
+          84
+        ]
+      },
+      {
+        "frame": "frame-04-at-13.5s.png",
+        "mean": [
+          0.01921657986111111,
+          0.018785807291666668,
+          0.01826171875
+        ],
+        "bbox": [
+          126,
+          64,
+          255,
+          84
+        ]
+      }
+    ]
+  }
+}

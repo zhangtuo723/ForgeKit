@@ -1,0 +1,279 @@
+{
+  "schemaVersion": 1,
+  "author": "Quaternius",
+  "license": "CC0-1.0",
+  "licenseUrl": "https://creativecommons.org/publicdomain/zero/1.0/",
+  "licenseFiles": [
+    "docs/third-party/quaternius-men-LICENSE.txt",
+    "docs/third-party/quaternius-women-LICENSE.txt"
+  ],
+  "process": {
+    "tool": "scripts/prepare-city-characters.mjs",
+    "localInputOnly": true,
+    "clips": [
+      "Idle_Neutral",
+      "Walk",
+      "Interact"
+    ],
+    "optimizeRedundantKeyframes": true,
+    "positionPrecision": "Float32 unchanged",
+    "normalPrecision": "normalized Int8",
+    "boneIndexPrecision": "Uint8",
+    "skinWeightPrecision": "normalized Uint16",
+    "removeUnusedUntexturedUVs": true,
+    "mergeDuplicateVertices": true,
+    "removeProps": "Pistol meshes removed from man-suit; complete skeleton retained",
+    "requiredExtension": "KHR_mesh_quantization (built into Three GLTFLoader)",
+    "validation": "Round-trip triangle/skin/bone/clip checks plus sampled deformation below 1 mm"
+  },
+  "totalOriginalBytes": 24896385,
+  "totalBytes": 5519384,
+  "models": [
+    {
+      "name": "man-suit",
+      "gender": "male",
+      "outfit": "suit",
+      "sourceFile": "men/Suit.gltf",
+      "outputFile": "man-suit.glb",
+      "packUrl": "https://quaternius.com/packs/ultimatemodularcharacters.html",
+      "sourceId": "1NhXHnGU0zK9hBrT5FoZp8nTz_EmvTPg5",
+      "originalSha256": "6c89fbb31b96c1a63ad94e3dee0942bd7b34bc789a5d39fd6a6a1738a9214fb3",
+      "outputSha256": "6ea99a76f8fb66f635d67a64ff9b8f916b4118cf4d92129542fdcbd73cdb845a",
+      "originalBytes": 3315342,
+      "bytes": 726552,
+      "sourceTriangles": 7674,
+      "triangles": 6634,
+      "vertices": 13218,
+      "bones": 62,
+      "skinnedMeshes": 10,
+      "heightMeters": 1.8164848696758342,
+      "groundOffsetMeters": 0.0015124360711159359,
+      "clips": [
+        "Idle_Neutral",
+        "Walk",
+        "Interact"
+      ],
+      "removedProps": [
+        {
+          "node": "Pistol",
+          "meshes": 3,
+          "triangles": 1040
+        }
+      ],
+      "validation": {
+        "sampledVertices": 450,
+        "maximumErrorMeters": 0.000001766821108335898
+      }
+    },
+    {
+      "name": "man-hoodie",
+      "gender": "male",
+      "outfit": "hoodie",
+      "sourceFile": "men/Casual_Hoodie.gltf",
+      "outputFile": "man-hoodie.glb",
+      "packUrl": "https://quaternius.com/packs/ultimatemodularcharacters.html",
+      "sourceId": "1em1So1xwwQNfHJYMvzKcXkZllvtxpKP5",
+      "originalSha256": "dd74886c26998a0fa888b4ce557a0932d7d97b0265dd4c763154d081b7a6cb98",
+      "outputSha256": "9910e8c4dbe2e1b674d63701d3ac190ac1253ba33505d48d45581c19b479d2c4",
+      "originalBytes": 3104001,
+      "bytes": 689152,
+      "sourceTriangles": 6206,
+      "triangles": 6206,
+      "vertices": 12408,
+      "bones": 62,
+      "skinnedMeshes": 10,
+      "heightMeters": 1.8281680787283223,
+      "groundOffsetMeters": 0.004295134563233022,
+      "clips": [
+        "Idle_Neutral",
+        "Walk",
+        "Interact"
+      ],
+      "removedProps": [],
+      "validation": {
+        "sampledVertices": 450,
+        "maximumErrorMeters": 7.570230299372754e-7
+      }
+    },
+    {
+      "name": "woman-casual",
+      "gender": "female",
+      "outfit": "casual",
+      "sourceFile": "women/Casual.gltf",
+      "outputFile": "woman-casual.glb",
+      "packUrl": "https://quaternius.com/packs/ultimatemodularwomen.html",
+      "sourceId": "18b3WwlrwrFYWAM7BcnjWeIxKJyxAQiGh",
+      "originalSha256": "b0fe6e92219cd71808844a20a1a8b960fd1cf640a6546dc6362b5add6604e87c",
+      "outputSha256": "f52c979ac1d4bf268b7df91d59eda47386678fa7d74b67c2311e0056470a7d33",
+      "originalBytes": 3131788,
+      "bytes": 698552,
+      "sourceTriangles": 6424,
+      "triangles": 6424,
+      "vertices": 12936,
+      "bones": 62,
+      "skinnedMeshes": 9,
+      "heightMeters": 1.8094860222054063,
+      "groundOffsetMeters": 0.008573783267902485,
+      "clips": [
+        "Idle_Neutral",
+        "Walk",
+        "Interact"
+      ],
+      "removedProps": [],
+      "validation": {
+        "sampledVertices": 405,
+        "maximumErrorMeters": 7.200314114545469e-7
+      }
+    },
+    {
+      "name": "woman-formal",
+      "gender": "female",
+      "outfit": "formal dress",
+      "sourceFile": "women/Formal.gltf",
+      "outputFile": "woman-formal.glb",
+      "packUrl": "https://quaternius.com/packs/ultimatemodularwomen.html",
+      "sourceId": "1iayBzVv_zLjuPtaNPouw_auwKlQLLmes",
+      "originalSha256": "fdfcf454c4de037d31973eb28d8591bd7763035d49f46b380e63b1c832dc7ddf",
+      "outputSha256": "212519794ee13c99bde76428d3e1ea31c1b45820a27a9303645f9af538f20325",
+      "originalBytes": 3082953,
+      "bytes": 679380,
+      "sourceTriangles": 6108,
+      "triangles": 6108,
+      "vertices": 12142,
+      "bones": 62,
+      "skinnedMeshes": 10,
+      "heightMeters": 1.8002756652932403,
+      "groundOffsetMeters": 0.00010566570717567632,
+      "clips": [
+        "Idle_Neutral",
+        "Walk",
+        "Interact"
+      ],
+      "removedProps": [],
+      "validation": {
+        "sampledVertices": 450,
+        "maximumErrorMeters": 0.0000013871196536171815
+      }
+    },
+    {
+      "name": "man-casual",
+      "gender": "male",
+      "outfit": "casual",
+      "sourceFile": "men/Casual_2.gltf",
+      "outputFile": "man-casual.glb",
+      "packUrl": "https://quaternius.com/packs/ultimatemodularcharacters.html",
+      "sourceId": "1Jn7kULNmrtqP8BUUL19h8MhbdOnwPFhv",
+      "originalSha256": "55c654d09a2a5ff6e3bd6158d4a1b462f181cd6f1e12a0f5e9d959f9c3abc438",
+      "outputSha256": "19ea07213abc8dfd167250c532d89c32e26648c6b4fd8e66cd37cbab2ae125a8",
+      "originalBytes": 3058092,
+      "bytes": 675976,
+      "sourceTriangles": 5776,
+      "triangles": 5776,
+      "vertices": 11586,
+      "bones": 62,
+      "skinnedMeshes": 10,
+      "heightMeters": 1.8159395239497913,
+      "groundOffsetMeters": 0.0014982315673581006,
+      "clips": [
+        "Idle_Neutral",
+        "Walk",
+        "Interact"
+      ],
+      "removedProps": [],
+      "validation": {
+        "sampledVertices": 450,
+        "maximumErrorMeters": 4.796348089423567e-7
+      }
+    },
+    {
+      "name": "man-worker",
+      "gender": "male",
+      "outfit": "worker",
+      "sourceFile": "men/Worker.gltf",
+      "outputFile": "man-worker.glb",
+      "packUrl": "https://quaternius.com/packs/ultimatemodularcharacters.html",
+      "sourceId": "14d8n7IDnnlnGt_uiATnNg3uvi_4dyd9V",
+      "originalSha256": "e49f8ec0f8a7de72dd26b1c01e6413c9a87a9116eeee21f9364ccd36bc286335",
+      "outputSha256": "3a0f247e5cb741f0a1cf1e56a056929eb7ee28ef6d2588eae71d6bff93ed8cb2",
+      "originalBytes": 2967023,
+      "bytes": 646844,
+      "sourceTriangles": 5240,
+      "triangles": 5240,
+      "vertices": 10435,
+      "bones": 62,
+      "skinnedMeshes": 13,
+      "heightMeters": 1.8260367831902111,
+      "groundOffsetMeters": 0.003840372584985441,
+      "clips": [
+        "Idle_Neutral",
+        "Walk",
+        "Interact"
+      ],
+      "removedProps": [],
+      "validation": {
+        "sampledVertices": 585,
+        "maximumErrorMeters": 0.0000010862988767972819
+      }
+    },
+    {
+      "name": "woman-suit",
+      "gender": "female",
+      "outfit": "suit",
+      "sourceFile": "women/Suit.gltf",
+      "outputFile": "woman-suit.glb",
+      "packUrl": "https://quaternius.com/packs/ultimatemodularwomen.html",
+      "sourceId": "1GjWtofxjmPku25cXJxHrzLLeUbXw7A_s",
+      "originalSha256": "937d5c8d08fb5570f6a4e1dd79a3878335444d175aae3b0e9e2babdac36a17f7",
+      "outputSha256": "88161911156af17ab58f7ead3170bc89788c5449328579427b09e156b8b1c8d2",
+      "originalBytes": 3142156,
+      "bytes": 706132,
+      "sourceTriangles": 6482,
+      "triangles": 6482,
+      "vertices": 12988,
+      "bones": 62,
+      "skinnedMeshes": 10,
+      "heightMeters": 1.8030726494061131,
+      "groundOffsetMeters": 0.00232224869773558,
+      "clips": [
+        "Idle_Neutral",
+        "Walk",
+        "Interact"
+      ],
+      "removedProps": [],
+      "validation": {
+        "sampledVertices": 450,
+        "maximumErrorMeters": 7.81214840412022e-7
+      }
+    },
+    {
+      "name": "woman-worker",
+      "gender": "female",
+      "outfit": "worker",
+      "sourceFile": "women/Worker.gltf",
+      "outputFile": "woman-worker.glb",
+      "packUrl": "https://quaternius.com/packs/ultimatemodularwomen.html",
+      "sourceId": "1iwF_fqDErPH9uyol6NmS-MnzGgsZ5ejV",
+      "originalSha256": "e2bfc1039f429e870a0119e274c2dd45f6304f00c39f4570dfeb9ed4d97a063d",
+      "outputSha256": "c7b6fa8508c68eddb70ed93f86754b5f195edd1ecda8efd9f27797e714273b27",
+      "originalBytes": 3095030,
+      "bytes": 696796,
+      "sourceTriangles": 6112,
+      "triangles": 6112,
+      "vertices": 12285,
+      "bones": 62,
+      "skinnedMeshes": 12,
+      "heightMeters": 1.8206696049196713,
+      "groundOffsetMeters": 0.0023221515873819935,
+      "clips": [
+        "Idle_Neutral",
+        "Walk",
+        "Interact"
+      ],
+      "removedProps": [],
+      "validation": {
+        "sampledVertices": 540,
+        "maximumErrorMeters": 5.433762047101408e-7
+      }
+    }
+  ]
+}

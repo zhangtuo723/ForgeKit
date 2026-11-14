@@ -1,0 +1,81 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=1280,height=720" />
+<script src="assets/gsap.min.js"></script>
+<style>
+@font-face { font-family:"League Gothic"; font-style:normal; font-weight:400; src:url("assets/fonts/league-gothic-400.woff2") format("woff2"); }
+@font-face { font-family:"IBM Plex Mono"; font-style:normal; font-weight:400; src:url("assets/fonts/ibm-plex-mono-400.woff2") format("woff2"); }
+@font-face { font-family:"Noto Sans SC"; font-style:normal; font-weight:400; src:url("assets/fonts/noto-sans-sc-billboard.woff2") format("woff2"); }
+:root { --ground:#071015; --ink:#f1f5f4; --muted:#bdc8cc; --accent:#35c9db; --rule:#28434d; }
+* { box-sizing:border-box; margin:0; }
+html,body { width:1280px; height:720px; overflow:hidden; background:var(--ground); }
+#root { position:relative; width:1280px; height:720px; overflow:hidden; color:var(--ink); }
+.stage,.ground,.skin { position:absolute; inset:0; width:1280px; height:720px; }
+.ground { background:var(--ground); }
+.skin { opacity:0; }
+.image-window { position:absolute; left:352px; top:0; width:928px; height:720px; overflow:hidden; }
+.image-scale,.image-pan { width:100%; height:100%; transform-origin:50% 50%; }
+.photo { display:block; width:100%; height:100%; object-fit:cover; object-position:56% 50%; }
+.copy-panel { position:absolute; inset:0 auto 0 0; width:386px; background:var(--ground); }
+.copy { position:relative; width:386px; height:720px; padding:228px 0 0 76px; }
+.eyebrow { color:var(--accent); font-family:"IBM Plex Mono",monospace; font-weight:400; font-size:26px; line-height:1.4; margin-bottom:16px; letter-spacing:.06em; }
+h1 { font-family:"League Gothic",sans-serif; font-size:136px; font-weight:400; line-height:.95; letter-spacing:-.015em; margin-left:-3px; }
+.subtitle { font-family:"Noto Sans SC",sans-serif; font-size:38px; font-weight:400; line-height:1.4; margin-top:27px; white-space:nowrap; }
+.subtitle .latin { font-family:"IBM Plex Mono",monospace; font-size:30px; letter-spacing:-.06em; }
+.scene-rule { width:72px; height:3px; margin-top:35px; background:var(--accent); transform-origin:0 50%; }
+#brand { opacity:1; background:var(--ground); }
+.brand-lockup { display:flex; align-items:center; justify-content:center; gap:30px; width:1128px; height:190px; margin:245px 76px 0; }
+.brand-mark { display:block; width:144px; height:144px; flex:0 0 144px; }
+.wordmark { display:block; font-family:"League Gothic",sans-serif; font-size:144px; font-weight:400; line-height:1; letter-spacing:.025em; }
+.brand-line { font-family:"Noto Sans SC",sans-serif; font-size:40px; font-weight:400; line-height:1.5; text-align:center; margin-top:24px; letter-spacing:.18em; }
+.identity { position:absolute; left:76px; top:53px; display:flex; align-items:center; gap:14px; height:40px; font-family:"IBM Plex Mono",monospace; font-size:26px; line-height:40px; letter-spacing:.035em; }
+.identity img { display:block; width:34px; height:34px; }
+.footer { position:absolute; left:76px; right:76px; bottom:64px; height:3px; background:var(--rule); overflow:hidden; }
+.accent { width:180px; height:3px; background:var(--accent); transform-origin:0 50%; }
+.corner { position:absolute; right:76px; top:62px; width:56px; height:20px; border-top:2px solid var(--accent); border-right:2px solid var(--accent); }
+</style>
+</head>
+<body>
+<div id="root" data-composition-id="city-billboard" data-width="1280" data-height="720" data-duration="13.5">
+<div class="ground" data-layout-ignore></div>
+<div id="billboard-stage" class="clip stage" data-start="0" data-duration="13.5" data-track-index="0">
+<div class="skin" id="story" data-layout-allow-overlap>
+<div class="image-window" data-layout-ignore><div class="image-scale" id="story-scale"><div class="image-pan" id="story-pan"><img class="photo" src="assets/studio.webp" alt="" /></div></div></div>
+<div class="copy-panel" data-layout-ignore></div>
+<div class="copy" data-hold><p class="eyebrow">01 / STORY</p><h1>STORY</h1><p class="subtitle">幕间 <span class="latin">Studio</span></p><div class="scene-rule" data-layout-ignore></div></div>
+</div>
+<div class="skin" id="scene" data-layout-allow-overlap>
+<div class="image-window" data-layout-ignore><div class="image-scale" id="scene-scale"><div class="image-pan" id="scene-pan"><img class="photo" src="assets/director.webp" alt="" /></div></div></div>
+<div class="copy-panel" data-layout-ignore></div>
+<div class="copy" data-hold><p class="eyebrow">02 / SCENE</p><h1>SCENE</h1><p class="subtitle">导演工作台</p><div class="scene-rule" data-layout-ignore></div></div>
+</div>
+<div class="skin" id="brand" data-layout-allow-overlap>
+<div class="brand-lockup"><img class="brand-mark" src="assets/forgekit-mark.svg" alt="" /><p class="wordmark">FORGEKIT</p></div><p class="brand-line">从故事 到镜头</p>
+</div>
+<div class="identity"><img src="assets/forgekit-mark.svg" alt="" /><span>FORGEKIT</span></div>
+<div class="corner" data-layout-ignore></div>
+<div class="footer" data-layout-ignore><div class="accent" id="accent"></div></div>
+</div>
+</div>
+<script>
+window.__timelines = window.__timelines || {};
+const tl = gsap.timeline({ paused:true });
+// Complete photographic skins dissolve beneath the fixed identity.
+tl.fromTo('#brand', { opacity:1 }, { opacity:0, duration:.72, ease:'power2.inOut' }, .6);
+tl.fromTo('#story', { opacity:0 }, { opacity:1, duration:.72, ease:'power2.inOut' }, .6);
+tl.fromTo('#story-scale', { scale:1.005 }, { scale:1.065, duration:5.4, ease:'none' }, .6);
+tl.fromTo('#story-pan', { x:0,y:0 }, { x:-12,y:-4, duration:5.4, ease:'none' }, .6);
+tl.to('#story', { opacity:0, duration:.72, ease:'power2.inOut' }, 5.2);
+tl.fromTo('#scene', { opacity:0 }, { opacity:1, duration:.72, ease:'power2.inOut' }, 5.2);
+tl.fromTo('#scene-scale', { scale:1.025 }, { scale:1.09, duration:5.1, ease:'none' }, 5.2);
+tl.fromTo('#scene-pan', { x:0,y:0 }, { x:10,y:-5, duration:5.1, ease:'none' }, 5.2);
+tl.to('#scene', { opacity:0, duration:.8, ease:'power2.inOut' }, 9.65);
+tl.fromTo('#brand', { opacity:0 }, { opacity:1, duration:.8, ease:'power2.inOut',immediateRender:false }, 9.65);
+// A single bounded accent returns to its starting transform exactly at t=13.5.
+tl.fromTo('#accent', { x:0 }, { x:948, duration:6.75, ease:'sine.inOut', yoyo:true, repeat:1 }, 0);
+window.__timelines['city-billboard'] = tl;
+</script>
+</body>
+</html>

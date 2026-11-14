@@ -71,7 +71,10 @@ try {
   await check("module entry, canonical login and legacy page redirects preserve URLs", async () => {
     const entry = await expect("/", 200, { session: "" });
     assert.match(entry.response.headers.get("content-type") || "", /text\/html/);
-    assert.match(entry.text, /href="\/studio(?:\/dashboard)?"/, "public module entry should link to Studio");
+    assert.match(entry.text, /href="\/home"/, "brand website should link to the creator center");
+    const center = await expect("/home", 200, { session: "" });
+    assert.match(center.text, /href="\/studio(?:\/dashboard)?"/, "creator center should link to Studio");
+    assert.match(center.text, /href="\/workbench"/, "creator center should link to the independent 3D workspace");
     const loginPage = await expect("/studio/login", 200, { session: "" });
     assert.match(loginPage.response.headers.get("content-type") || "", /text\/html/);
     await expectRedirect("/studio", "/studio/dashboard", { session: "" });

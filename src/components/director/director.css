@@ -1,0 +1,26 @@
+[data-director-stage-dialog]{font-family:Arial,"Microsoft YaHei",sans-serif;font-size:14px;line-height:1.5;color-scheme:dark;overscroll-behavior:none;--director-border:#34343b}
+[data-director-stage-dialog] button:not(:disabled){cursor:pointer}
+[data-director-stage-dialog] button:focus-visible,[data-director-stage-dialog] input:focus-visible,[data-director-stage-dialog] select:focus-visible{outline:2px solid #35c9db;outline-offset:2px}
+[data-director-stage-dialog] button:disabled{cursor:not-allowed}
+[data-director-stage-dialog] input[type=number]{min-width:0}
+[data-director-stage-dialog] input[type=range]{accent-color:#75d5df}
+[data-director-stage-dialog] input::placeholder{color:#777783}
+[data-director-stage-dialog] .director-topbar{border-color:#303035}
+[data-director-stage-dialog] .director-left-panel,[data-director-stage-dialog] .director-right-panel,[data-director-stage-dialog] .director-footer{border-color:#303035}
+[data-director-stage-dialog] .director-transform-toolbar{width:max-content;max-width:calc(100% - 20px);overflow-x:auto;border-color:#3b3b43}
+[data-director-stage-dialog] .director-transform-toolbar>button{white-space:nowrap;flex-shrink:0}
+.director-load{display:flex;min-height:100dvh;align-items:center;justify-content:center;flex-direction:column;gap:20px;background:#111113;color:#a3a3af;font-size:14px;text-align:center;padding:24px}
+.director-load a,.director-load button{border:1px solid #f1f1f3;padding:10px 16px;border-radius:8px;color:#151518;background:#f1f1f3;cursor:pointer;font-size:13px}
+.director-load a:hover,.director-load button:hover{background:#dcdce1;border-color:#dcdce1}
+.director-load h1{font-size:24px;color:#f2f2f4}
+.director-load p{max-width:540px;line-height:1.9;overflow-wrap:anywhere}
+.director-save-error{display:flex;align-items:center;gap:14px;flex-wrap:wrap;padding:10px 14px;background:#352126;color:#f2b7bd;border-bottom:1px solid #6a3941;font-size:12px;z-index:50}
+.director-save-error button{padding:5px 9px;border:1px solid #a76b74;border-radius:6px;background:transparent;color:#f8c9ce}
+.director-agent-project{display:flex;align-items:center;gap:8px;padding:5px 8px;border:1px solid #393940;border-radius:8px;color:#92929d;font-size:10px;max-width:100%;min-width:0;background:#141417}
+.director-agent-project>span{white-space:nowrap;color:#a0a0ad}
+.director-agent-project>code{font-family:Consolas,monospace;color:#bfc0ca;font-size:10px;user-select:all;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;min-width:0}
+.director-agent-project>button{padding:3px 6px;border:1px solid #42424c;border-radius:5px;color:#dbdbe4;background:#292930;white-space:nowrap;font-size:10px;flex-shrink:0}
+.director-agent-project>button:hover{background:#3b3b44}
+.director-sync-status{font-size:10px;color:#8bd1d9;white-space:nowrap}
+.director-webgl-fallback{display:grid;place-content:center;height:100%;text-align:center;gap:12px;padding:25px;color:#b8b8c5;line-height:1.8}
+@media(max-width:900px){[data-director-stage-dialog] .director-body{position:relative}[data-director-stage-dialog] .director-left-panel,[data-director-stage-dialog] .director-right-panel{position:absolute;top:0;bottom:0;z-index:45;max-width:min(290px,85vw);box-shadow:0 0 30px #0008}[data-director-stage-dialog] .director-right-panel{right:0}[data-director-stage-dialog] .director-left-panel{left:0}[data-director-stage-dialog] .director-footer{max-height:43dvh;overflow:auto;flex-wrap:wrap}[data-director-stage-dialog] .director-footer>div:last-child{width:100%;flex-direction:row;align-items:center;border-left:0;border-top:1px solid #303035;flex-wrap:wrap}[data-director-stage-dialog] .director-footer>div:last-child>div{max-width:200px}[data-director-stage-dialog] .director-footer>div:last-child>button{flex:1}[data-director-stage-dialog] .director-topbar{gap:6px;padding:8px;font-size:12px}[data-director-stage-dialog] .director-topbar>div:first-child{display:none}[data-director-stage-dialog] .director-topbar>div:nth-child(2)>p:last-child{display:none}[data-director-stage-dialog] .director-topbar button{padding:6px 8px!important}[data-director-stage-dialog] .director-topbar>div:last-child{margin-left:0;flex-wrap:wrap}[data-director-stage-dialog] .director-topbar>div:last-child>span{max-width:125px;font-size:10px}}

@@ -3,7 +3,7 @@
 import Link from "next/link";
 import { usePathname, useRouter } from "next/navigation";
 import { createContext, useContext, useEffect, useRef, useState } from "react";
-import { Activity as ActivityIcon, ArrowRight, Bell, Blocks, ChevronDown, ChevronRight, Command, FilePenLine, ImageIcon, KeyRound, LayoutDashboard, LogOut, Menu, Search, Settings2, UsersRound, X, Clapperboard } from "lucide-react";
+import { Activity as ActivityIcon, ArrowRight, Bell, ChevronDown, ChevronRight, Command, FilePenLine, ImageIcon, KeyRound, LayoutDashboard, LogOut, Menu, Search, Settings2, UsersRound, X, Clapperboard } from "lucide-react";
 import { api, relativeTime } from "@/lib/client";
 import type { Activity, SessionUser, Settings } from "@/lib/types";
 
@@ -54,7 +54,7 @@ export function AdminShell({ children, user, initialSettings }: { children: Reac
     {mobile && <button className="sidebar-scrim" onClick={() => setMobile(false)} aria-label="关闭导航"/>}
     <aside className={`sidebar ${mobile ? "is-open" : ""}`}>
       <Link href="/studio/dashboard" className="sidebar-brand"><span className="brand-symbol studio-brand-mark"><Clapperboard size={21}/></span><div>幕间<span className="brand-light"> Studio</span><small>故事的幕后工作室</small></div></Link>
-      <Link href="/" className="workspace-switch" aria-label="返回 ForgeKit 模块入口"><span className="workspace-icon"><Blocks size={19}/></span><div>{settings.workspaceName}<small>返回模块入口</small></div><span className="workspace-badge">STUDIO</span></Link>
+      <Link href="/home" className="workspace-switch" aria-label="返回创作中心"><span className="workspace-icon"><img src="/brand/forgekit-mark.svg" width="21" height="21" alt=""/></span><div>{settings.workspaceName}<small>返回创作中心</small></div><span className="workspace-badge">STUDIO</span></Link>
       <div className="nav-label">工作空间 <span>WORKSPACE</span></div>
       <nav className="side-nav" aria-label="主导航">{navigation.slice(0,4).map(item => <Link key={item.href} href={item.href} className={`nav-link ${isActive(item.href) ? "active" : ""}`} aria-current={isActive(item.href) ? "page" : undefined}><item.icon size={19}/><span>{item.label}</span>{isActive(item.href) && <span className="nav-dot"/>}</Link>)}</nav>
       <div className="nav-label nav-label-system">工作室 <span>STUDIO</span></div><nav className="side-nav" aria-label="系统导航">{navigation.slice(4).map(item => <Link key={item.href} href={item.href} className={`nav-link ${isActive(item.href) ? "active" : ""}`} aria-current={isActive(item.href) ? "page" : undefined}><item.icon size={19}/><span>{item.label}</span></Link>)}</nav>

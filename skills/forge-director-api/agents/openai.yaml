@@ -1,0 +1,4 @@
+interface:
+  display_name: "ForgeKit 3D 导演台"
+  short_description: "使用个人工作台 Token 按项目 ID 读取和搭建已存在导演台的场景"
+  default_prompt: "使用 $forge-director-api 按项目 ID 读取和搭建我已有导演项目的场景。"

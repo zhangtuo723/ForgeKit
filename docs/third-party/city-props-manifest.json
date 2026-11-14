@@ -1,0 +1,498 @@
+[
+  {
+    "name": "tree-oak",
+    "usage": "路边分叉阔叶树",
+    "sourcePack": "nature-kit",
+    "sourceFile": "tree_plateau.glb",
+    "url": "/models/city/props/tree-oak.glb",
+    "bytes": 16304,
+    "sha256": "7f19e347ff28703dd9e5fcce89b920156e291fbdb19331a57cb31a95c73e1322",
+    "sourceSha256": "7f19e347ff28703dd9e5fcce89b920156e291fbdb19331a57cb31a95c73e1322",
+    "source": "https://kenney.nl/assets/nature-kit",
+    "license": "CC0-1.0",
+    "dependencies": [],
+    "processing": "unchanged geometry and materials; file renamed",
+    "min": [
+      -0.3282,
+      -0.05,
+      -0.3255
+    ],
+    "max": [
+      0.2836,
+      1.1993,
+      0.3294
+    ],
+    "size": [
+      0.6117,
+      1.2493,
+      0.6549
+    ],
+    "triangles": 215,
+    "drawCalls": 2
+  },
+  {
+    "name": "tree-pine",
+    "usage": "常绿针叶树",
+    "sourcePack": "nature-kit",
+    "sourceFile": "tree_pineRoundF.glb",
+    "url": "/models/city/props/tree-pine.glb",
+    "bytes": 16264,
+    "sha256": "fbeacc85c719a9e23e0d42f3ceb1cf44cf2537389e3d2141cb0716eefc40317d",
+    "sourceSha256": "fbeacc85c719a9e23e0d42f3ceb1cf44cf2537389e3d2141cb0716eefc40317d",
+    "source": "https://kenney.nl/assets/nature-kit",
+    "license": "CC0-1.0",
+    "dependencies": [],
+    "processing": "unchanged geometry and materials; file renamed",
+    "min": [
+      -0.266,
+      -0.05,
+      -0.266
+    ],
+    "max": [
+      0.266,
+      1.2045,
+      0.266
+    ],
+    "size": [
+      0.532,
+      1.2545,
+      0.532
+    ],
+    "triangles": 214,
+    "drawCalls": 2
+  },
+  {
+    "name": "tree-palm",
+    "usage": "摄影街区棕榈树",
+    "sourcePack": "nature-kit",
+    "sourceFile": "tree_palmDetailedTall.glb",
+    "url": "/models/city/props/tree-palm.glb",
+    "bytes": 28204,
+    "sha256": "2cbea0f9621cde884c63a7b4ad787bda1d051fa27ef3c66b9f2b65328dc53683",
+    "sourceSha256": "2cbea0f9621cde884c63a7b4ad787bda1d051fa27ef3c66b9f2b65328dc53683",
+    "source": "https://kenney.nl/assets/nature-kit",
+    "license": "CC0-1.0",
+    "dependencies": [],
+    "processing": "unchanged geometry and materials; file renamed",
+    "min": [
+      -0.7314,
+      -0.05,
+      -0.7288
+    ],
+    "max": [
+      0.7314,
+      1.3735,
+      0.7339
+    ],
+    "size": [
+      1.4628,
+      1.4235,
+      1.4628
+    ],
+    "triangles": 336,
+    "drawCalls": 3
+  },
+  {
+    "name": "planter-tall",
+    "usage": "门口大盆栽",
+    "sourcePack": "furniture-kit",
+    "sourceFile": "pottedPlant.glb",
+    "url": "/models/city/props/planter-tall.glb",
+    "bytes": 7576,
+    "sha256": "5b760eda2766f75fda36b2c5df652a1662f82981ef64cd8fa7fe7bcd386b3a15",
+    "sourceSha256": "5b760eda2766f75fda36b2c5df652a1662f82981ef64cd8fa7fe7bcd386b3a15",
+    "source": "https://kenney.nl/assets/furniture-kit",
+    "license": "CC0-1.0",
+    "dependencies": [],
+    "processing": "unchanged geometry and materials; file renamed",
+    "min": [
+      -0.106,
+      0.0,
+      -0.1207
+    ],
+    "max": [
+      0.106,
+      0.654,
+      0.1207
+    ],
+    "size": [
+      0.2121,
+      0.654,
+      0.2415
+    ],
+    "triangles": 60,
+    "drawCalls": 3
+  },
+  {
+    "name": "planter-small",
+    "usage": "桌边小盆栽",
+    "sourcePack": "furniture-kit",
+    "sourceFile": "plantSmall1.glb",
+    "url": "/models/city/props/planter-small.glb",
+    "bytes": 8224,
+    "sha256": "2b9c022feb47be857b2c4fdc29f36522766ba9b70c578c31d7c05d71b4377d15",
+    "sourceSha256": "2b9c022feb47be857b2c4fdc29f36522766ba9b70c578c31d7c05d71b4377d15",
+    "source": "https://kenney.nl/assets/furniture-kit",
+    "license": "CC0-1.0",
+    "dependencies": [],
+    "processing": "unchanged geometry and materials; file renamed",
+    "min": [
+      -0.0473,
+      0.0,
+      -0.0473
+    ],
+    "max": [
+      0.0473,
+      0.14,
+      0.0473
+    ],
+    "size": [
+      0.0947,
+      0.14,
+      0.0947
+    ],
+    "triangles": 102,
+    "drawCalls": 2
+  },
+  {
+    "name": "bench",
+    "usage": "街边长木凳",
+    "sourcePack": "furniture-kit",
+    "sourceFile": "benchCushionLow.glb",
+    "url": "/models/city/props/bench.glb",
+    "bytes": 10268,
+    "sha256": "d1fac209eae2ea7393beefa4932dacb54d500e8f9932a1b17d2a842527df1b2c",
+    "sourceSha256": "d1fac209eae2ea7393beefa4932dacb54d500e8f9932a1b17d2a842527df1b2c",
+    "source": "https://kenney.nl/assets/furniture-kit",
+    "license": "CC0-1.0",
+    "dependencies": [],
+    "processing": "unchanged geometry and materials; file renamed",
+    "min": [
+      -0.01,
+      0.0,
+      -0.21
+    ],
+    "max": [
+      0.41,
+      0.2,
+      0.01
+    ],
+    "size": [
+      0.42,
+      0.2,
+      0.22
+    ],
+    "triangles": 138,
+    "drawCalls": 3
+  },
+  {
+    "name": "trashcan",
+    "usage": "街边垃圾桶",
+    "sourcePack": "furniture-kit",
+    "sourceFile": "trashcan.glb",
+    "url": "/models/city/props/trashcan.glb",
+    "bytes": 6452,
+    "sha256": "e0ccc1fe50cbd05386477fdff527171d1cf7c0de2ba7ff3233f8d9561feb2561",
+    "sourceSha256": "e0ccc1fe50cbd05386477fdff527171d1cf7c0de2ba7ff3233f8d9561feb2561",
+    "source": "https://kenney.nl/assets/furniture-kit",
+    "license": "CC0-1.0",
+    "dependencies": [],
+    "processing": "unchanged geometry and materials; file renamed",
+    "min": [
+      -0.1038,
+      -0.0,
+      -0.1116
+    ],
+    "max": [
+      0.1038,
+      0.4279,
+      0.1225
+    ],
+    "size": [
+      0.2077,
+      0.4279,
+      0.2341
+    ],
+    "triangles": 68,
+    "drawCalls": 2
+  },
+  {
+    "name": "sofa",
+    "usage": "摄影棚沙发",
+    "sourcePack": "furniture-kit",
+    "sourceFile": "loungeDesignSofa.glb",
+    "url": "/models/city/props/sofa.glb",
+    "bytes": 9128,
+    "sha256": "b4f4e6850118e409da301df678228c703b6ac02e94fbb9dbde61543af817fa53",
+    "sourceSha256": "b4f4e6850118e409da301df678228c703b6ac02e94fbb9dbde61543af817fa53",
+    "source": "https://kenney.nl/assets/furniture-kit",
+    "license": "CC0-1.0",
+    "dependencies": [],
+    "processing": "unchanged geometry and materials; file renamed",
+    "min": [
+      0.0,
+      0.0,
+      -0.41
+    ],
+    "max": [
+      1.12,
+      0.4,
+      0.0
+    ],
+    "size": [
+      1.12,
+      0.4,
+      0.41
+    ],
+    "triangles": 116,
+    "drawCalls": 2
+  },
+  {
+    "name": "coffee-table",
+    "usage": "摄影棚茶几",
+    "sourcePack": "furniture-kit",
+    "sourceFile": "tableCoffeeGlass.glb",
+    "url": "/models/city/props/coffee-table.glb",
+    "bytes": 9428,
+    "sha256": "05bf257a086a540b3b79b0c1c7dae35b036ed4d520686aed74ea94ea701c447e",
+    "sourceSha256": "05bf257a086a540b3b79b0c1c7dae35b036ed4d520686aed74ea94ea701c447e",
+    "source": "https://kenney.nl/assets/furniture-kit",
+    "license": "CC0-1.0",
+    "dependencies": [],
+    "processing": "unchanged geometry and materials; file renamed",
+    "min": [
+      -0.461,
+      -0.0,
+      -0.3
+    ],
+    "max": [
+      0.2,
+      0.23,
+      0.1
+    ],
+    "size": [
+      0.661,
+      0.23,
+      0.4
+    ],
+    "triangles": 140,
+    "drawCalls": 2
+  },
+  {
+    "name": "coat-rack",
+    "usage": "服装道具衣架",
+    "sourcePack": "furniture-kit",
+    "sourceFile": "coatRackStanding.glb",
+    "url": "/models/city/props/coat-rack.glb",
+    "bytes": 13288,
+    "sha256": "d8231c22dab63ceb9fc8678f6c8ceafc62afa8726b51a73b4ce349043d3cdc91",
+    "sourceSha256": "d8231c22dab63ceb9fc8678f6c8ceafc62afa8726b51a73b4ce349043d3cdc91",
+    "source": "https://kenney.nl/assets/furniture-kit",
+    "license": "CC0-1.0",
+    "dependencies": [],
+    "processing": "unchanged geometry and materials; file renamed",
+    "min": [
+      -0.1364,
+      0.0,
+      -0.1364
+    ],
+    "max": [
+      0.1364,
+      0.77,
+      0.1364
+    ],
+    "size": [
+      0.2728,
+      0.77,
+      0.2728
+    ],
+    "triangles": 190,
+    "drawCalls": 1
+  },
+  {
+    "name": "floor-lamp",
+    "usage": "棚内落地灯",
+    "sourcePack": "furniture-kit",
+    "sourceFile": "lampRoundFloor.glb",
+    "url": "/models/city/props/floor-lamp.glb",
+    "bytes": 6600,
+    "sha256": "50fe1b5b588edf15bfa9cc880f71a02a4fda6036350b24733d0ef4de5cc5e908",
+    "sourceSha256": "50fe1b5b588edf15bfa9cc880f71a02a4fda6036350b24733d0ef4de5cc5e908",
+    "source": "https://kenney.nl/assets/furniture-kit",
+    "license": "CC0-1.0",
+    "dependencies": [],
+    "processing": "unchanged geometry and materials; file renamed",
+    "min": [
+      -0.016,
+      0.0,
+      -0.1478
+    ],
+    "max": [
+      0.136,
+      0.86,
+      0.0278
+    ],
+    "size": [
+      0.152,
+      0.86,
+      0.1756
+    ],
+    "triangles": 76,
+    "drawCalls": 2
+  },
+  {
+    "name": "castle-tower",
+    "usage": "影视布景塔楼",
+    "sourcePack": "castle-kit",
+    "sourceFile": "tower-square.glb",
+    "url": "/models/city/props/castle-tower.glb",
+    "bytes": 24152,
+    "sha256": "7928e407685704a6e25a3d13f119343bd85b8037f004bb9b8797146e6a314329",
+    "sourceSha256": "ae2e4f11247fef4e8e550011c20bc1862839cd4cfd21590aec9781ae0fbbbc7f",
+    "source": "https://kenney.nl/assets/castle-kit",
+    "license": "CC0-1.0",
+    "dependencies": [],
+    "processing": "embedded external PNG image into GLB BIN",
+    "min": [
+      -0.5,
+      0.0,
+      -0.5
+    ],
+    "max": [
+      0.5,
+      1.31,
+      0.5
+    ],
+    "size": [
+      1.0,
+      1.31,
+      1.0
+    ],
+    "triangles": 176,
+    "drawCalls": 1
+  },
+  {
+    "name": "castle-gate",
+    "usage": "影视布景石拱门",
+    "sourcePack": "castle-kit",
+    "sourceFile": "wall-narrow-gate.glb",
+    "url": "/models/city/props/castle-gate.glb",
+    "bytes": 24680,
+    "sha256": "d2ce22e75c98edfcfa9b97bfaf9cac410ba8fbf3170b1738fea9299bdc654645",
+    "sourceSha256": "f01e3005f2cfe7451a0376a4fdba2408594cb60664e24e53e736e52d5b3ec934",
+    "source": "https://kenney.nl/assets/castle-kit",
+    "license": "CC0-1.0",
+    "dependencies": [],
+    "processing": "embedded external PNG image into GLB BIN",
+    "min": [
+      -0.13,
+      0.0,
+      -0.5
+    ],
+    "max": [
+      0.5,
+      1.31,
+      0.5
+    ],
+    "size": [
+      0.63,
+      1.31,
+      1.0
+    ],
+    "triangles": 192,
+    "drawCalls": 1
+  },
+  {
+    "name": "castle-wall",
+    "usage": "影视布景长城墙",
+    "sourcePack": "castle-kit",
+    "sourceFile": "wall-narrow.glb",
+    "url": "/models/city/props/castle-wall.glb",
+    "bytes": 19744,
+    "sha256": "43b62673455f97970a92743abf0644c085bd27586ffa9f84a640e10fbac8fdcb",
+    "sourceSha256": "347fcdb0842ed47f20931b962dc0a2ad212690812386a3cb634016b4229145a7",
+    "source": "https://kenney.nl/assets/castle-kit",
+    "license": "CC0-1.0",
+    "dependencies": [],
+    "processing": "embedded external PNG image into GLB BIN",
+    "min": [
+      -0.5,
+      0.0,
+      -0.5
+    ],
+    "max": [
+      0.0,
+      1.31,
+      0.5
+    ],
+    "size": [
+      0.5,
+      1.31,
+      1.0
+    ],
+    "triangles": 126,
+    "drawCalls": 1
+  },
+  {
+    "name": "castle-flag",
+    "usage": "影视布景旗帜",
+    "sourcePack": "castle-kit",
+    "sourceFile": "flag-wide.glb",
+    "url": "/models/city/props/castle-flag.glb",
+    "bytes": 33040,
+    "sha256": "e663220f0081f2034995c8cb14b3f3c7577e1c05b2a253c175081c0532dcd1f0",
+    "sourceSha256": "74e94f48dffb40aca288676191265523c3e752aef40b868bfa3a51394083519b",
+    "source": "https://kenney.nl/assets/castle-kit",
+    "license": "CC0-1.0",
+    "dependencies": [],
+    "processing": "embedded external PNG image into GLB BIN",
+    "min": [
+      -0.0532,
+      0.0,
+      -0.2734
+    ],
+    "max": [
+      0.0532,
+      0.8656,
+      0.2734
+    ],
+    "size": [
+      0.1064,
+      0.8656,
+      0.5469
+    ],
+    "triangles": 256,
+    "drawCalls": 1
+  },
+  {
+    "name": "street-light",
+    "usage": "城市弯臂路灯",
+    "sourcePack": "city-kit-roads",
+    "sourceFile": "light-curved.glb",
+    "url": "/models/city/props/street-light.glb",
+    "bytes": 20976,
+    "sha256": "f40ad2253fbc4542dd649e07dd058fa1515dcdce6f298cfdcb5861d00907028b",
+    "sourceSha256": "154dcce9d58ec2cd165e26c91a89c97bdd2838cf06d255099b3570df84f82ec6",
+    "source": "https://kenney.nl/assets/city-kit-roads",
+    "license": "CC0-1.0",
+    "dependencies": [],
+    "processing": "embedded external PNG image into GLB BIN",
+    "min": [
+      -0.025,
+      0.0,
+      -0.2
+    ],
+    "max": [
+      0.025,
+      0.675,
+      0.025
+    ],
+    "size": [
+      0.05,
+      0.675,
+      0.225
+    ],
+    "triangles": 92,
+    "drawCalls": 1
+  }
+]

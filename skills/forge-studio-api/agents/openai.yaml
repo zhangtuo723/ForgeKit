@@ -1,0 +1,4 @@
+interface:
+  display_name: "ForgeKit 幕间 Studio"
+  short_description: "连接幕间 Studio，查询和编辑剧本、人物资料及图片资产"
+  default_prompt: "使用 $forge-studio-api 管理幕间 Studio 的剧本、人物和图片资产。"

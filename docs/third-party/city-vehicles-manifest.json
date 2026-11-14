@@ -1,0 +1,45 @@
+{
+  "author": "Kenney",
+  "pack": "Car Kit 3.1",
+  "source": "https://kenney.nl/assets/car-kit",
+  "license": "CC0-1.0",
+  "licenseFile": "docs/third-party/kenney-car-kit-LICENSE.txt",
+  "downloadedAt": "2026-11-14",
+  "models": [
+    {
+      "file": "public/models/city/vehicles/sedan.glb",
+      "bytes": 172216,
+      "triangles": 2032,
+      "sha256": "b532ea7d2c59f7f6b22b138cf1955218a2c1898f1cea932af4d3fd563c3959b7",
+      "processing": "Unchanged GLB; original shared texture retained",
+      "dependencies": [
+        "Textures/colormap.png"
+      ]
+    },
+    {
+      "file": "public/models/city/vehicles/taxi.glb",
+      "bytes": 175608,
+      "triangles": 2072,
+      "sha256": "3803539718ffd3b84b515dbce8ed6b489f1ff5be58edb1903d2c5db5c584bdc7",
+      "processing": "Unchanged GLB; original shared texture retained",
+      "dependencies": [
+        "Textures/colormap.png"
+      ]
+    },
+    {
+      "file": "public/models/city/vehicles/van.glb",
+      "bytes": 175664,
+      "triangles": 2082,
+      "sha256": "ed4ed56e8e5ed98db050af09ed2062b3b6bb7b93eab1e563cb6774b387b233a1",
+      "processing": "Unchanged GLB; original shared texture retained",
+      "dependencies": [
+        "Textures/colormap.png"
+      ]
+    }
+  ],
+  "sharedTexture": {
+    "file": "public/models/city/vehicles/Textures/colormap.png",
+    "bytes": 12371,
+    "sha256": "f3622a03a20c6696065cae9cbe391351be873508af190c2ebd1d420c055787a5"
+  }
+}

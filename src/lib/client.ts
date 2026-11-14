@@ -3,7 +3,14 @@ import type { PageResult } from "./studio-types";
 async function request(url: string, options: RequestInit = {}) {
   const response = await fetch(url, { ...options, headers: { "Content-Type": "application/json", ...options.headers }, cache: "no-store" });
   const body = await response.json().catch(() => ({ error: "服务响应异常，请稍后重试" }));
-  if (response.status === 401 && !url.includes("/auth/login")) { window.location.href = "/studio/login"; }
+  if (response.status === 401) {
+    if (url.startsWith("/api/workbench/")) {
+      if (!/\/auth\/(login|register|password)(?:$|\?)/.test(url)) {
+        const next = window.location.pathname.startsWith("/workbench") ? window.location.pathname + window.location.search : "/workbench";
+        window.location.href = `/workbench/login?next=${encodeURIComponent(next)}`;
+      }
+    } else if (!url.includes("/auth/login")) { window.location.href = "/studio/login"; }
+  }
   if (!response.ok) throw new Error(body.error || "操作失败，请稍后重试");
   return body;
 }

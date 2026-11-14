@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""ForgeKit Studio CLI. Python 3.10+, standard library only."""
+"""ForgeKit Studio CLI. Standard library, Python 3.10+."""
 
 import argparse
 import http.client
@@ -51,7 +51,11 @@ class StudioClient:
         self.opener = request.build_opener(NoRedirect())
 
     def send(self, method, path, *, payload=None, multipart=None, query=None, raw_type=None):
-        url = API_BASE_URL + path
+        return self._send(method, API_BASE_URL + path, payload=payload, multipart=multipart,
+                          query=query, raw_type=raw_type, json_limit=1024 * 1024)
+
+    def _send(self, method, url, *, payload=None, multipart=None, query=None, raw_type=None,
+              json_limit=1024 * 1024):
         if query:
             url += "?" + parse.urlencode(query)
         headers = {"Authorization": f"Bearer {self.token}", "Accept": "application/json"}
@@ -61,8 +65,8 @@ class StudioClient:
                 data = json.dumps(payload, ensure_ascii=False, allow_nan=False).encode("utf-8")
             except (TypeError, ValueError) as exc:
                 raise CliError("请求内容必须是有效 JSON。") from exc
-            if len(data) > 1024 * 1024:
-                raise CliError("JSON 请求超过 1 MiB。")
+            if len(data) > json_limit:
+                raise CliError(f"JSON 请求超过 {json_limit // (1024 * 1024)} MiB。")
             headers["Content-Type"] = "application/json"
         if multipart is not None:
             data, headers["Content-Type"] = multipart
@@ -121,12 +125,12 @@ def positive_timeout(value):
     return number
 
 
-def json_file(value):
+def json_file(value, flag="--json-file"):
     try:
         text = sys.stdin.read() if value == "-" else Path(value).read_bytes().decode("utf-8-sig")
         result = json.loads(text)
     except (OSError, ValueError, UnicodeError) as exc:
-        raise CliError("无法读取 JSON，请提供 UTF-8 JSON 文件或用 --json-file - 从 stdin 输入。") from exc
+        raise CliError(f"无法读取 JSON，请提供 UTF-8 JSON 文件或用 {flag} - 从 stdin 输入。") from exc
     if not isinstance(result, dict):
         raise CliError("JSON 输入必须是对象。")
     return result
@@ -216,7 +220,7 @@ def save_file(path, content):
 
 def build_parser():
     parser = argparse.ArgumentParser(
-        description=f"幕间 Studio API CLI；固定地址 {API_BASE_URL}；仅从环境读取 FORGE_API_KEY。"
+        description=f"ForgeKit 幕间 Studio CLI；固定地址 {API_BASE_URL}；仅从环境读取 FORGE_API_KEY。"
     )
     parser.add_argument("--timeout", type=positive_timeout, default=30, help="请求超时秒数，默认 30")
     commands = parser.add_subparsers(dest="resource", required=True)

@@ -1,7 +1,7 @@
 "use client";
 
 import { useState, type FormEvent } from "react";
-import { ArrowUpRight, ArrowRight, Eye, EyeOff, LockKeyhole, LoaderCircle, ShieldCheck, UserRound, Layers3, Sparkles } from "lucide-react";
+import { ArrowUpRight, ArrowLeft, ArrowRight, Eye, EyeOff, LockKeyhole, LoaderCircle, ShieldCheck, UserRound, Layers3, Sparkles } from "lucide-react";
 import { api } from "@/lib/client";
 
 export function LoginForm() {
@@ -19,12 +19,12 @@ export function LoginForm() {
   }
   return <main className="login-page">
     <section className="login-story" aria-label="幕间 Studio 创作空间介绍">
-      <a href="/studio/dashboard" className="login-brand"><span className="brand-symbol">F<span /></span><span>幕间<span className="brand-light"> Studio</span></span></a>
+      <a href="/studio/dashboard" className="login-brand"><img className="forge-brand-mark" src="/brand/forgekit-mark.svg" width="29" height="29" alt=""/><span>幕间<span className="brand-light"> Studio</span></span></a>
       <div className="login-story-content"><div className="story-label"><span /> YOUR IDEAS. ONE WORKSPACE.</div><h1>让故事生长，<br />让人物<span>鲜活。</span></h1><p>从第一行对白到完整剧本，<br />把灵感与人物，放在同一个地方。</p></div>
       <div className="login-art" aria-hidden="true"><div className="art-orbit orbit-one"/><div className="art-orbit orbit-two"/><div className="art-orbit orbit-three"/><div className="art-core"><Layers3 size={54} strokeWidth={1.1}/></div><div className="floating-chip chip-one"><span className="chip-icon"><ShieldCheck size={18}/></span><span>每一个角色，都有故事<small>Everything in sync</small></span><span className="tiny-online"/></div><div className="floating-chip chip-two"><Sparkles size={17}/><span>为创作而生</span><ArrowUpRight size={16}/></div></div>
       <div className="login-story-footer"><span>从一行文字，走进一个世界。</span><span>01 — ∞</span></div>
     </section>
-    <section className="login-form-side"><div className="login-topnote"><span className="status-dot"/> 一切就绪，等待你的加入</div><div className="login-form-wrap"><div className="login-mini-mark"><Layers3 size={25}/></div><span className="eyebrow">WELCOME BACK</span><h2>欢迎回到创作空间</h2><p className="login-subtitle">登录工作室，继续你的剧本与人物创作。</p>
+    <section className="login-form-side"><div className="login-topnote"><a href="/" className="login-back-home"><ArrowLeft size={13}/>返回首页</a><span className="status-dot"/> 一切就绪，等待你的加入</div><div className="login-form-wrap"><div className="login-mini-mark"><Layers3 size={25}/></div><span className="eyebrow">WELCOME BACK</span><h2>欢迎回到创作空间</h2><p className="login-subtitle">登录工作室，继续你的剧本与人物创作。</p>
       <form onSubmit={submit} className="login-form">
         <label className="field-label" htmlFor="username">登录账号</label><div className="login-input"><UserRound size={18}/><input id="username" name="username" autoComplete="username" placeholder="请输入账号" required maxLength={80} autoFocus disabled={pending}/></div>
         <label className="field-label" htmlFor="password">登录密码</label><div className="login-input"><LockKeyhole size={18}/><input id="password" name="password" type={show ? "text" : "password"} autoComplete="current-password" placeholder="请输入密码" required maxLength={256} disabled={pending}/><button type="button" aria-label={show ? "隐藏密码" : "显示密码"} onClick={() => setShow(!show)}>{show ? <EyeOff size={18}/> : <Eye size={18}/>}</button></div>

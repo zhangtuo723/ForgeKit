@@ -1,0 +1,3 @@
+# Preserve upstream license files, including their original whitespace.
+docs/third-party/*.txt -whitespace
+demos/city-billboard/assets/gsap.min.js -whitespace

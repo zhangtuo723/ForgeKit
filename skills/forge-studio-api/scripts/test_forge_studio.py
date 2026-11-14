@@ -280,5 +280,18 @@ class CliTests(unittest.TestCase):
         self.assertEqual(self.server.calls, [])
 
 
+    def test_studio_rejects_director_resource(self):
+        with self.assertRaises(SystemExit) as raised, redirect_stderr(io.StringIO()):
+            cli.main(["director", "get", RECORD_ID])
+        self.assertEqual(raised.exception.code, 2)
+        self.assertEqual(self.server.calls, [])
+
+    def test_workbench_key_does_not_replace_studio_key(self):
+        with patch.dict(os.environ, {"FORGE_API_KEY": "", "FORGE_WORKBENCH_API_KEY": "synthetic-other-key"}):
+            code, _, err = self.run_cli("overview")
+        self.assertEqual(code, 1)
+        self.assertIn("FORGE_API_KEY", err)
+        self.assertEqual(self.server.calls, [])
+
 if __name__ == "__main__":
     unittest.main()
