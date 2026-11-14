@@ -8,6 +8,7 @@ import { cityVehicles, createCityAssetLibrary, type CityVehicleId } from "./city
 import { cityCharacters, type CityCharacterId } from "./city-actors";
 import { cityProps } from "./city-props";
 import { createCityWallDisplay } from "./city-wall-display";
+import { createCityAdDisplay } from "./city-ad-display";
 import type { CityAudioBands } from "./city-edge-lights";
 import styles from "./forge-scene.module.css";
 
@@ -175,14 +176,25 @@ export default function ForgeScene({ paused = false, resetToken = 0, stage = 0, 
       if (!frame && !disposed && !lost && onScreen && !document.hidden) frame = requestAnimationFrame(render);
     }
     const wallDisplay = createCityWallDisplay({
-      mount, src: "/videos/forge-city-demo.mp4", posterUrl: "/videos/forge-city-demo-poster.webp", onFrame: requestFrame,
+      mount, src: "/videos/forge-city-demo.mp4?v=9d55e092c511", posterUrl: "/videos/forge-city-demo-poster.webp?v=130a2f5c492d", onFrame: requestFrame,
       onStatus: value => { canvas.dataset.wallVideo = value; },
       onPlaybackAllowedChange: value => options.current.onWallPlaybackAllowed?.(value),
     });
-    scene.add(wallDisplay.group);
+    const secondaryWallDisplay = createCityWallDisplay({
+      mount, src: "/videos/forge-city-demo-silent.mp4?v=c4f784aa7ebb", posterUrl: "/videos/forge-city-demo-silent-poster.webp?v=4942e65f775c",
+      name: "city-secondary-wall-video-display", width: 9, placement: { x: -17, y: 17, z: -23.81 },
+      silentLoop: true, gestureTarget: canvas, onFrame: requestFrame,
+      onStatus: value => { canvas.dataset.secondaryWallVideo = value; },
+    });
+    // The broad +Z face of the rear blue tower, not the green tower's narrow
+    // +X side. The left bezel clears the green podium/cornice in front of it.
+    const adDisplay = createCityAdDisplay({ position: [17.7, 13, -39.39], rotationY: 0, width: 4.6, height: 13.8 });
+    scene.add(wallDisplay.group, secondaryWallDisplay.group, adDisplay.group);
+    updateWallDisplay();
     options.current.onWallVideoReady?.(wallDisplay.video);
     function updateWallDisplay() {
-      wallDisplay.update({ paused: options.current.paused, reduced: reduced.matches, visible: !disposed && !lost && onScreen && !document.hidden });
+      const state = { paused: options.current.paused, reduced: reduced.matches, visible: !disposed && !lost && onScreen && !document.hidden };
+      wallDisplay.update(state); secondaryWallDisplay.update(state);
     }
     function chooseView(immediate = false) {
       const index = options.current.stage;
@@ -248,6 +260,9 @@ export default function ForgeScene({ paused = false, resetToken = 0, stage = 0, 
       camera.position.copy(currentTarget).add(renderedOffset);
       camera.lookAt(currentTarget);
       stageModel.update(elapsed, { stage: options.current.stage, paused: options.current.paused, reduced: reduced.matches });
+      adDisplay.update(elapsed, { paused: options.current.paused, reduced: reduced.matches });
+      canvas.dataset.adSlide = String(adDisplay.slide);
+      canvas.dataset.adFrame = String(adDisplay.frame);
       const audio = options.current.sampleAudio?.() || { bass: 0, mid: 0, treble: 0, energy: 0, active: false };
       stageModel.updateAudioLights(time / 1000, audio, { paused: options.current.paused, reduced: reduced.matches });
       const reactive = audio.active && !options.current.paused && !reduced.matches;
@@ -366,7 +381,7 @@ export default function ForgeScene({ paused = false, resetToken = 0, stage = 0, 
       lost = false;
       canvas.tabIndex = 0;
       refreshEnvironment();
-      wallDisplay.refresh(); updateWallDisplay();
+      wallDisplay.refresh(); secondaryWallDisplay.refresh(); adDisplay.refresh(); updateWallDisplay();
       renderer.shadowMap.needsUpdate = true;
       ready = false;
       requestFrame();
@@ -428,6 +443,8 @@ export default function ForgeScene({ paused = false, resetToken = 0, stage = 0, 
       updateWallDisplay();
       options.current.onWallVideoReady?.(null);
       wallDisplay.dispose();
+      secondaryWallDisplay.dispose();
+      adDisplay.dispose();
       resizeObserver.disconnect();
       intersection.disconnect();
       document.removeEventListener("visibilitychange", visibility);

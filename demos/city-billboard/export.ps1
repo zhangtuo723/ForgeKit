@@ -3,9 +3,9 @@ param([switch]$UseExistingMaster)
 $ErrorActionPreference = 'Stop'
 $projectDir = $PSScriptRoot
 $repoDir = [IO.Path]::GetFullPath((Join-Path $projectDir '../..'))
-$outputDir = Join-Path $repoDir 'public/videos'
+$outputDir = Join-Path $projectDir 'renders'
 $audioPath = Join-Path $repoDir 'public/audio/forge-city-music.mp3'
-$masterPath = Join-Path $outputDir 'forge-city-visual-master.mp4'
+$masterPath = Join-Path $repoDir 'public/videos/forge-city-visual-master.mp4'
 $videoPath = Join-Path $outputDir 'forge-city-demo.mp4'
 $posterPath = Join-Path $outputDir 'forge-city-demo-poster.webp'
 $scratchDir = Join-Path ([IO.Path]::GetTempPath()) ('forge-city-billboard-' + [guid]::NewGuid().ToString('N'))

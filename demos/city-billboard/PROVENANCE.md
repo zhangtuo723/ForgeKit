@@ -1,5 +1,7 @@
 # Billboard media and reproducibility
 
+This is the historical generated demo from 2026-11-14. On 2026-11-15 the website's video and poster were replaced with a user-provided music video; `DELIVERY.json` below describes the historical demo. Current media provenance is in [city-music.md](../../docs/third-party/city-music.md). Rebuilding this project now writes its historical video and poster to the ignored `renders/` directory, preserving the website's current media.
+
 The film is an original HTML/GSAP composition using existing project assets. It was authored and rendered locally with HyperFrames 0.9.45. Rebuild from the repository root with `pwsh -File demos/city-billboard/export.ps1`; `-UseExistingMaster` only repeats the full-song web export.
 
 | Asset | Origin / terms |

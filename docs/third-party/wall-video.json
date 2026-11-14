@@ -1,0 +1,75 @@
+{
+  "updatedAt": "2026-11-15",
+  "source": {
+    "filename": "asset_6c74abd81a094c973f7591ef.mp4",
+    "bytes": 118072218,
+    "sha256": "6c74abd81a094c973f7591ef537a12e39de7746671f5b0ef032f53d16cfe35ed",
+    "width": 1376,
+    "height": 768,
+    "fps": 24,
+    "duration": 189.0,
+    "license": "User-supplied; no third-party license inferred"
+  },
+  "video": {
+    "path": "public/videos/forge-city-demo.mp4",
+    "url": "/videos/forge-city-demo.mp4?v=9d55e092c511",
+    "bytes": 18163022,
+    "sha256": "9d55e092c511b0c348ad364ead50b843d0d99ebc6fffda6da4a583ec1a8da34e",
+    "width": 960,
+    "height": 540,
+    "fps": 24,
+    "duration": 189.0,
+    "codec": "h264",
+    "pixFmt": "yuv420p",
+    "faststart": true,
+    "fullDecodePassed": true
+  },
+  "audio": {
+    "codec": "aac",
+    "sampleRate": 48000,
+    "channels": 2,
+    "duration": 189.0,
+    "mode": "stream copy; no re-encode",
+    "sourceAndOutputPacketHash": "f17a48cde93ed25415168e4378cd6d00fa8a8e5b81d2848bf6a7ce32a7ca2ac9"
+  },
+  "poster": {
+    "path": "public/videos/forge-city-demo-poster.webp",
+    "url": "/videos/forge-city-demo-poster.webp?v=130a2f5c492d",
+    "bytes": 43318,
+    "sha256": "130a2f5c492dedcdca354a20d291f42bcb8c27b0469158c205fbb09c6b2afb3e",
+    "source": "actual first frame of current web video"
+  },
+  "transform": {
+    "videoBitrate": "450k",
+    "maxrate": "600k",
+    "bufsize": "1200k",
+    "preset": "slow",
+    "scale": "fit inside 960x540; preserve aspect ratio; pad to 16:9",
+    "audio": "copy"
+  },
+  "secondaryDisplay": {
+    "video": {
+      "path": "public/videos/forge-city-demo-silent.mp4",
+      "url": "/videos/forge-city-demo-silent.mp4?v=c4f784aa7ebb",
+      "bytes": 419528,
+      "sha256": "c4f784aa7ebb9dfb4a06b41cde7147bc4e7e7059c30499acb8999413b9639eb3",
+      "width": 960,
+      "height": 540,
+      "fps": 24,
+      "duration": 13.5,
+      "codec": "h264",
+      "audioStreams": 0,
+      "faststart": true,
+      "fullDecodePassed": true
+    },
+    "poster": {
+      "path": "public/videos/forge-city-demo-silent-poster.webp",
+      "url": "/videos/forge-city-demo-silent-poster.webp?v=4942e65f775c",
+      "bytes": 8430,
+      "sha256": "4942e65f775c783872994615b1da575cc7bd2b665c1f3bb82e9f9820221149ef"
+    },
+    "source": "public/videos/forge-city-visual-master.mp4",
+    "sourceSha256": "72f6cf43b80a0216f7e7e7467da54dcef130e241724e00e26fc87a0f79615554",
+    "sound": "No audio stream, always muted, never connected to Web Audio"
+  }
+}

@@ -1,6 +1,6 @@
 import type { CityAudioBands } from "./city-edge-lights";
 
-export type CityMusicStatus = "loading" | "playing" | "blocked" | "off" | "paused" | "error";
+export type CityMusicStatus = "loading" | "playing" | "muted" | "blocked" | "off" | "paused" | "error";
 const quiet: CityAudioBands = { bass: 0, mid: 0, treble: 0, energy: 0, active: false };
 
 /** A single media element/analysis graph for the wall video's soundtrack. */
@@ -28,18 +28,20 @@ export function createCityMusic(audio: HTMLMediaElement, options: {
   audio.loop = true;
   audio.muted = false;
   audio.preload = "metadata";
-  audio.volume = 1;
+  audio.volume = volume;
 
   function publish(value: CityMusicStatus) {
     if (disposed) return;
     status = value;
     options.onStatus(value);
   }
+  function prepareContext() {
+    if (!context && typeof window.AudioContext !== "undefined") context = new AudioContext();
+  }
   function connect() {
-    if (context) return;
-    if (typeof window.AudioContext === "undefined") { audio.volume = volume; return; }
-    context = new AudioContext();
-    audio.volume = 1;
+    if (source || !context || context.state !== "running") return;
+    // A suspended MediaElementSource can stall video playback. Keep muted
+    // autoplay on the native element until its audio context is unlocked.
     source = context.createMediaElementSource(audio);
     analyser = context.createAnalyser();
     analyser.fftSize = 2048;
@@ -51,8 +53,18 @@ export function createCityMusic(audio: HTMLMediaElement, options: {
     source.connect(analyser);
     analyser.connect(gain);
     gain.connect(context.destination);
+    audio.volume = 1;
     frequencies = new Uint8Array(new ArrayBuffer(analyser.frequencyBinCount));
     waveform = new Uint8Array(new ArrayBuffer(analyser.fftSize));
+  }
+  function current(attempt: number) {
+    return !disposed && attempt === generation && enabled && allowed && !document.hidden;
+  }
+  async function playMuted(attempt: number) {
+    if (!current(attempt)) return;
+    audio.muted = true;
+    await audio.play();
+    if (current(attempt)) publish("muted");
   }
   async function start(gesture = false) {
     if (disposed || !enabled) return;
@@ -61,23 +73,33 @@ export function createCityMusic(audio: HTMLMediaElement, options: {
     publish("loading");
     try {
       if (audio.error) audio.load();
-      connect();
+      prepareContext();
+      if (context && context.state !== "running" && !gesture && !unlocked) {
+        await playMuted(attempt);
+        return;
+      }
       // Call both APIs synchronously within a real gesture when unlocking.
       // Never loop/retry against the browser's autoplay policy.
       const resume = context?.state === "suspended" && (gesture || unlocked) ? context.resume() : Promise.resolve();
+      audio.muted = false;
       const play = audio.play();
       await Promise.all([resume, play]);
       if (disposed || attempt !== generation) return;
       if (!enabled || !allowed || document.hidden) { audio.pause(); return; }
-      if (context && context.state !== "running") {
-        audio.pause(); publish("blocked"); return;
-      }
+      if (context && context.state !== "running") { await playMuted(attempt); return; }
+      connect();
       unlocked = true;
       publish("playing");
     } catch (error) {
       if (disposed || attempt !== generation) return;
-      audio.pause();
-      publish(error instanceof DOMException && error.name === "NotAllowedError" ? "blocked" : "error");
+      if (error instanceof DOMException && error.name === "NotAllowedError") {
+        try { await playMuted(attempt); }
+        catch (mutedError) {
+          if (!current(attempt)) return;
+          audio.pause();
+          publish(mutedError instanceof DOMException && mutedError.name === "NotAllowedError" ? "blocked" : "error");
+        }
+      } else { audio.pause(); publish("error"); }
     }
   }
   function stop(value: CityMusicStatus) {
@@ -92,7 +114,7 @@ export function createCityMusic(audio: HTMLMediaElement, options: {
   }
   function failed() { stop("error"); }
   function externalPause() {
-    if (!disposed && status === "playing" && audio.paused && !document.hidden) {
+    if (!disposed && allowed && (status === "playing" || status === "muted") && audio.paused && !document.hidden) {
       enabled = false; options.onEnabled(false); publish("off");
     }
   }
@@ -125,7 +147,7 @@ export function createCityMusic(audio: HTMLMediaElement, options: {
       }
     },
     toggle() {
-      if (status === "playing" || status === "loading") {
+      if (status === "playing" || status === "muted" || status === "loading") {
         enabled = false; options.onEnabled(false); stop("off");
       } else {
         enabled = true; options.onEnabled(true); void start(true);
@@ -137,7 +159,7 @@ export function createCityMusic(audio: HTMLMediaElement, options: {
       else audio.volume = volume;
     },
     sample(): CityAudioBands {
-      if (disposed || !enabled || volume <= .001 || audio.paused || !analyser || !context || context.state !== "running") return quiet;
+      if (disposed || !enabled || volume <= .001 || audio.muted || audio.paused || !analyser || !context || context.state !== "running") return quiet;
       analyser.getByteFrequencyData(frequencies);
       analyser.getByteTimeDomainData(waveform);
       let power = 0;

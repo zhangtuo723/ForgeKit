@@ -9,16 +9,22 @@ type Params = {
   onFrame: () => void;
   onStatus?: (status: WallVideoStatus) => void;
   onPlaybackAllowedChange?: (allowed: boolean) => void;
+  name?: string;
+  width?: number;
+  placement?: { x: number; y: number; z: number; rotationY?: number };
+  silentLoop?: boolean;
+  gestureTarget?: HTMLElement;
 };
 
-/** A physical facade display. The parent controller owns every play() call and
- * the one audio graph; this helper owns only visuals and its hidden video node. */
+/** A physical facade display. The primary uses the parent's audio/playback
+ * controller; optional silent loops use native playback and never an audio graph. */
 export function createCityWallDisplay(params: Params) {
-  const width = 9, height = width * 9 / 16;
-  const group = new THREE.Group(); group.name = "city-wall-video-display";
+  const width = params.width || 9, height = width * 9 / 16;
+  const group = new THREE.Group(); group.name = params.name || "city-wall-video-display";
   // The screen's front is x=-22.50. Its 16cm enclosure meets the wall ribs,
   // while its z=0..9 extent leaves the existing vertical edge lights exposed.
-  group.position.set(-22.59, 16.5, 4.5); group.rotation.y = Math.PI / 2;
+  const placement = params.placement || { x: -22.59, y: 16.5, z: 4.5, rotationY: Math.PI / 2 };
+  group.position.set(placement.x, placement.y, placement.z); group.rotation.y = placement.rotationY || 0;
   const frameGeometry = new THREE.BoxGeometry(width + .28, height + .28, .16);
   const frameMaterial = new THREE.MeshStandardMaterial({ color: "#14232d", metalness: .82, roughness: .26 });
   const frame = new THREE.Mesh(frameGeometry, frameMaterial); group.add(frame);
@@ -33,12 +39,14 @@ export function createCityWallDisplay(params: Params) {
   }); edges.computeBoundingSphere(); group.add(edges);
 
   const video = document.createElement("video");
-  video.dataset.cityWallVideo = "true";
+  if (params.silentLoop) video.dataset.citySecondaryWallVideo = "true";
+  else video.dataset.cityWallVideo = "true";
   video.hidden = true; video.tabIndex = -1; video.setAttribute("aria-hidden", "true");
   video.loop = true; video.playsInline = true; video.preload = "metadata";
   video.setAttribute("playsinline", ""); video.disablePictureInPicture = true;
-  // Deliberately neither muted nor autoplay: the parent owns user-gesture
-  // activation, gain, playback intent and the MediaElementAudioSource.
+  if (params.silentLoop) { video.muted = true; video.defaultMuted = true; video.volume = 0; video.setAttribute("muted", ""); }
+  // The primary's parent owns gain, the one audio source and its muted fallback.
+  // Secondary silent loops use only the isolated native transport below.
   params.mount.appendChild(video);
   let disposed = false, posterReady = false, hasStarted = false;
   let state: WallDisplayState = { paused: true, reduced: false, visible: false };
@@ -46,7 +54,8 @@ export function createCityWallDisplay(params: Params) {
   let frameCallback: number | null = null;
   let videoTexture: THREE.VideoTexture | null = null;
   let posterTexture: THREE.Texture | null = null;
-  const allowed = () => state.visible && !state.paused;
+  let transportRevision = 0, pendingPlayRevision: number | null = null, rejectedAtRevision: number | null = null;
+  const allowed = () => state.visible && !state.paused && (!params.silentLoop || !state.reduced);
   const visualPlaying = () => allowed() && !state.reduced && !video.paused && !video.ended;
   function redraw() { if (!disposed) params.onFrame(); }
   function status(next: WallVideoStatus) {
@@ -108,9 +117,44 @@ export function createCityWallDisplay(params: Params) {
     if (disposed) return;
     hasStarted = false; cancelDecodedFrame(); dropVideoTexture(); map(posterReady ? posterTexture : null); status("poster"); redraw();
   }
+  function keepSilent() {
+    if (!params.silentLoop || disposed) return;
+    if (!video.muted) video.muted = true;
+    if (!video.defaultMuted) video.defaultMuted = true;
+    if (video.volume !== 0) video.volume = 0;
+  }
+  function syncSilentPlayback() {
+    if (!params.silentLoop || disposed) return;
+    keepSilent(); video.autoplay = allowed();
+    if (!allowed()) { video.pause(); return; }
+    if (!video.paused || pendingPlayRevision !== null || rejectedAtRevision === transportRevision) return;
+    const revision = transportRevision; pendingPlayRevision = revision;
+    void Promise.resolve().then(() => {
+      if (disposed || !allowed()) return;
+      return video.play();
+    }).catch(() => {
+      if (!disposed && revision === transportRevision) { rejectedAtRevision = revision; syncVisual(); redraw(); }
+    }).finally(() => {
+      pendingPlayRevision = null;
+      // A quick pause/resume may abort an older play promise. Replay only the
+      // newer allowed intent, never spin on a rejected unchanged request.
+      if (!disposed && allowed() && video.paused && revision !== transportRevision) syncSilentPlayback();
+    });
+  }
+  function retrySilentPlayback(event: Event) {
+    if (!params.silentLoop || disposed || !allowed()) return;
+    if (event instanceof KeyboardEvent && !["Enter", " ", "ArrowLeft", "ArrowRight", "ArrowUp", "ArrowDown"].includes(event.key)) return;
+    transportRevision++; rejectedAtRevision = null; syncSilentPlayback();
+  }
   video.addEventListener("playing", playing); video.addEventListener("pause", pause);
   video.addEventListener("loadeddata", loaded); video.addEventListener("seeked", loaded);
   video.addEventListener("timeupdate", timeUpdate); video.addEventListener("error", error);
+  const gestureTarget = params.gestureTarget || params.mount;
+  if (params.silentLoop) {
+    video.addEventListener("volumechange", keepSilent);
+    gestureTarget.addEventListener("pointerdown", retrySilentPlayback);
+    gestureTarget.addEventListener("keydown", retrySilentPlayback);
+  }
   posterTexture = new THREE.TextureLoader().load(params.posterUrl, texture => {
     if (disposed) return;
     texture.colorSpace = THREE.SRGBColorSpace; texture.minFilter = THREE.LinearFilter; texture.generateMipmaps = false;
@@ -122,9 +166,10 @@ export function createCityWallDisplay(params: Params) {
     update(next: WallDisplayState) {
       if (disposed || (state.paused === next.paused && state.reduced === next.reduced && state.visible === next.visible)) return;
       const before = allowed(); state = { ...next }; const after = allowed();
+      if (params.silentLoop) transportRevision++;
       if (before !== after) params.onPlaybackAllowedChange?.(after);
       if (!after) video.pause();
-      syncVisual(); redraw();
+      syncVisual(); syncSilentPlayback(); redraw();
     },
     refresh() {
       if (disposed) return;
@@ -135,11 +180,17 @@ export function createCityWallDisplay(params: Params) {
     dispose() {
       if (disposed) return;
       const wasAllowed = allowed(); disposed = true;
+      transportRevision++;
       if (wasAllowed) params.onPlaybackAllowedChange?.(false);
       cancelDecodedFrame();
       video.removeEventListener("playing", playing); video.removeEventListener("pause", pause);
       video.removeEventListener("loadeddata", loaded); video.removeEventListener("seeked", loaded);
       video.removeEventListener("timeupdate", timeUpdate); video.removeEventListener("error", error);
+      if (params.silentLoop) {
+        video.removeEventListener("volumechange", keepSilent);
+        gestureTarget.removeEventListener("pointerdown", retrySilentPlayback);
+        gestureTarget.removeEventListener("keydown", retrySilentPlayback);
+      }
       video.pause(); video.removeAttribute("src"); video.removeAttribute("poster"); video.load(); video.remove();
       dropVideoTexture(); posterTexture?.dispose();
       edges.dispose(); frameGeometry.dispose(); screenGeometry.dispose(); edgeGeometry.dispose();

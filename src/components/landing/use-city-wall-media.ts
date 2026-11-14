@@ -44,7 +44,7 @@ export function useCityWallMedia() {
   useEffect(() => {
     mounted.current = true;
     function unlock(event: PointerEvent | KeyboardEvent) {
-      if (engine.current?.status !== "blocked" || !allowed.current) return;
+      if (!engine.current || !["loading", "muted", "blocked"].includes(engine.current.status) || !allowed.current) return;
       if (event.target instanceof Element && event.target.closest("a,button,input,textarea,select,summary")) return;
       if (event instanceof KeyboardEvent && !["Enter", " ", "ArrowLeft", "ArrowRight", "ArrowUp", "ArrowDown"].includes(event.key)) return;
       engine.current.setAllowed(true, true);
