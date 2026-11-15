@@ -28,6 +28,7 @@ import {
   createDirectorShot,
   duplicateDirectorElement,
   directorActorPathPoints,
+  directorActorProximityWarnings,
   DIRECTOR_ASPECT_RATIOS,
   DIRECTOR_ACTOR_MODEL_OPTIONS,
   DIRECTOR_BODY_TYPE_OPTIONS,
@@ -41,7 +42,7 @@ import {
   patchDirectorShot,
   removeDirectorActorTrack,
   removeDirectorCameraKeyframe,
-  sampleDirectorActorTransform,
+  sampleDirectorActorMotion,
   sampleDirectorConstrainedCamera,
   removeDirectorElement,
   updateDirectorElement,
@@ -51,6 +52,7 @@ import {
   vec3,
 } from '../../lib/director/director-model'
 import { RiggedActorModel } from './RiggedActorModel'
+import type { DirectorActorRigOptions } from '../../lib/director/actor-rig'
 import { DIRECTOR_STAGE_LIGHTS } from '../../lib/director/director-lighting'
 import { DirectorPrimitive } from './DirectorPrimitive'
 import { DirectorAssetLibrary } from './DirectorAssetLibrary'
@@ -111,9 +113,9 @@ function createTimelineTicks(durationSec: number): Array<{ seconds: number; labe
   }))
 }
 
-function ElementVisual({ element, motionPhase }: { element: DirectorElement; motionPhase?: number }) {
+function ElementVisual({ element, motionOptions }: { element: DirectorElement; motionOptions?: DirectorActorRigOptions }) {
   if (element.kind === 'actor') {
-    return <RiggedActorModel color={element.color} heightM={element.heightM} poseId={element.poseId} motionPhase={motionPhase} bodyType={element.bodyType} />
+    return <RiggedActorModel {...(motionOptions ?? { color: element.color, heightM: element.heightM, poseId: element.poseId, bodyType: element.bodyType })} />
   }
   if (element.kind === 'crowd') {
     const rows = element.rows ?? 2
@@ -134,7 +136,7 @@ function ElementVisual({ element, motionPhase }: { element: DirectorElement; mot
 
 function SceneElement({
   element,
-  motionPhase,
+  motionOptions,
   selected,
   mode,
   helpersVisible,
@@ -145,7 +147,7 @@ function SceneElement({
   onTransform,
 }: {
   element: DirectorElement
-  motionPhase?: number
+  motionOptions?: DirectorActorRigOptions
   selected: boolean
   mode: DirectorTransformMode
   helpersVisible: boolean
@@ -217,7 +219,7 @@ function SceneElement({
         onSelect()
       }}
     >
-      <ElementVisual element={element} motionPhase={motionPhase} />
+      <ElementVisual element={element} motionOptions={motionOptions} />
     </group>
   )
   if (!selected || element.locked || !helpersVisible) return content
@@ -639,19 +641,13 @@ export function DirectorStageDialog({ project, onChange, onClose, onCapture, onE
     () => draft.elements.filter((element) => element.kind === 'actor'),
     [draft.elements],
   )
-  const renderedElements = useMemo(() => activeShot
-    ? draft.elements.map((element) => {
-      if (element.kind !== 'actor') return element
-      const track = activeShot.actorTracks.find((item) => item.elementId === element.id)
-      if (!track) return element
-      const moving = currentFrame >= track.startFrame && currentFrame < track.endFrame
-      return {
-        ...element,
-        transform: sampleDirectorActorTransform(activeShot, element, currentFrame),
-        poseId: moving ? 'walk' as const : element.poseId,
-      }
-    })
-    : draft.elements, [activeShot, currentFrame, draft.elements])
+  const actorMotionSamples = useMemo(() => new Map(activeShot
+    ? actorElements.map((element) => [element.id, sampleDirectorActorMotion(activeShot, element, currentFrame, draft.fps)])
+    : []), [activeShot, actorElements, currentFrame, draft.fps])
+  const renderedElements = useMemo(() => draft.elements.map((element) => {
+    const sample = actorMotionSamples.get(element.id)
+    return sample?.hasTrack ? { ...element, transform: sample.transform } : element
+  }), [actorMotionSamples, draft.elements])
   const sampledCamera = useMemo(
     () => activeShot ? sampleDirectorConstrainedCamera(activeShot, draft.elements, currentFrame) : null,
     [activeShot, currentFrame, draft.elements],
@@ -666,10 +662,13 @@ export function DirectorStageDialog({ project, onChange, onClose, onCapture, onE
   const selectedActorTrack = selected && activeShot
     ? activeShot.actorTracks.find((track) => track.elementId === selected.id)
     : undefined
+  const selectedActorMotion = selected ? actorMotionSamples.get(selected.id) : undefined
   const selectedActorPathPoint = selectedActorTrack && selectedPathPointIndex !== null
     ? selectedActorTrack.points[selectedPathPointIndex]
     : undefined
   const issues = useMemo(() => validateDirectorProject(draft), [draft])
+  const motionWarnings = useMemo(() => activeShot
+    ? directorActorProximityWarnings(activeShot, draft.elements, draft.fps) : [], [activeShot, draft.elements, draft.fps])
   draftRef.current = draft
   onChangeRef.current = onChange
 
@@ -1372,6 +1371,7 @@ export function DirectorStageDialog({ project, onChange, onClose, onCapture, onE
         <div className="ml-auto flex items-center gap-2" title={saveError || undefined}>
           {remoteApplied && <span className="director-sync-status" role="status">已同步 Agent 场景</span>}
           {issues.length > 0 && <span className="text-[12px] text-amber-300" title={issues.join('\n')}>{issues.length} 项工程问题</span>}
+          {motionWarnings.length > 0 && <span className="text-[12px] text-amber-300" title={motionWarnings.map((warning) => warning.message).join('\n')}>人物距离过近</span>}
           <span className={`text-[12px] ${autoSaveState === 'error' ? 'text-rose-300' : autoSaveState === 'saved' ? 'text-emerald-300/65' : 'text-amber-200/65'}`}>
             {autoSaveState === 'error'
               ? '存在问题，未自动保存'
@@ -1477,14 +1477,12 @@ export function DirectorStageDialog({ project, onChange, onClose, onCapture, onE
             <Suspense fallback={null}>
               {renderedElements.filter((element) => element.visible).map((element) => {
                 const track = activeShot?.actorTracks.find((item) => item.elementId === element.id)
-                const motionPhase = track && currentFrame >= track.startFrame && currentFrame < track.endFrame
-                  ? ((currentFrame - track.startFrame) / draft.fps) * (track.motion === 'run' ? 2.6 : 1.8)
-                  : undefined
+                const motionOptions = actorMotionSamples.get(element.id)?.rigOptions
                 return (
                   <SceneElement
                     key={element.id}
                     element={element}
-                    motionPhase={motionPhase}
+                    motionOptions={motionOptions}
                     selected={selectedId === element.id}
                     mode={transformMode}
                     helpersVisible={!busy && viewMode === 'director' && !track && !pathEditingElementId}
@@ -1600,7 +1598,7 @@ export function DirectorStageDialog({ project, onChange, onClose, onCapture, onE
                       {DIRECTOR_POSES.map((pose) => <option key={pose.id} value={pose.id}>{pose.label}</option>)}
                     </select>
                   </label>
-                  {selected.kind === 'actor' && <p className="text-[12px] leading-4 text-white/45">白模支持 12 种姿态和 5 种体型，可独立调整身高与整体缩放。</p>}
+                  {selected.kind === 'actor' && <p className="text-[12px] leading-4 text-white/45">骨骼人物支持 16 种姿态和 5 种体型，可独立调整身高与整体缩放。</p>}
                 </div>
               )}
               {selected.kind === 'actor' && activeShot && (
@@ -1630,6 +1628,7 @@ export function DirectorStageDialog({ project, onChange, onClose, onCapture, onE
                   )}
                   {selectedActorTrack && (
                     <>
+                      {selectedActorMotion && <p className="text-[12px] leading-4 text-white/45">速度 {selectedActorMotion.referenceSpeedMps.toFixed(2)} m/s · 步态随行走距离自动同步</p>}
                       <div className="flex gap-2">
                         <NumberField label="开始帧" value={selectedActorTrack.startFrame} step={1} disabled={activeShot.locked} onChange={(startFrame) => updateSelectedActorTrack({ startFrame: Math.max(0, Math.min(Math.floor(startFrame), selectedActorTrack.endFrame)) })} />
                         <NumberField label="结束帧" value={selectedActorTrack.endFrame} step={1} disabled={activeShot.locked} onChange={(endFrame) => updateSelectedActorTrack({ endFrame: Math.max(selectedActorTrack.startFrame, Math.min(Math.floor(endFrame), maxFrame)) })} />

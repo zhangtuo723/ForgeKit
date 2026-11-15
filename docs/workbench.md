@@ -72,7 +72,7 @@
 
 | 方法 | 地址 | 能力 |
 | --- | --- | --- |
-| GET | `/api/workbench/agent/resources` | 获取共享 GLB 地址、哈希、骨骼、体型、姿态和基础几何定义，无需项目 ID；支持 `bodyType` / `poseId` / `heightM` / `color` / `motionPhase` |
+| GET | `/api/workbench/agent/resources` | 获取共享 GLB 地址、哈希、骨骼、体型、姿态和基础几何定义，无需项目 ID；支持 `bodyType` / `poseId` / `heightM` / `color` / `motionPhase` / `motionSpeedMps` / `motionStrideM` / `motionWeight` / `motion` |
 | GET | `/api/workbench/agent/projects/:id/scene` | 读取指定项目中已有的导演场景，返回 `{data: scene}` |
 | PATCH | `/api/workbench/agent/projects/:id/scene` | 提交 `{revision, document}`，搭建或修改角色、白模、机位、关键帧和人物路径 |
 
@@ -81,6 +81,10 @@
 打开的页面每 2 秒检查场景版本。未变化时返回 304，并且数据库不读取场景 JSON；已有待处理远端版本也不会被重复下载。页面没有未保存修改时会同步远端场景；本地正在编辑、拖拽、控制相机、保存或导出时保留本地内容，并提示有远端更新。版本冲突不会自动提升版本重发旧文档，可以下载本地备份后再加载服务器版本。
 
 仓库中的 [forge-director-api skill](../skills/forge-director-api/SKILL.md) 和独立的 `scripts/forge_director.py` 支持 `get PROJECT_ID` / `save PROJECT_ID --revision N --file scene.json`，以及不依赖仓库或项目 ID 的 `resources --output resources.json` / `model --output mannequin.glb`。模型下载按资源接口返回的同站 URL 获取，并验证大小和 SHA-256；详见 [资源调用参考](../skills/forge-director-api/references/resources.md)。导演台使用 `FORGE_WORKBENCH_API_KEY`；[forge-studio-api](../skills/forge-studio-api/SKILL.md) 只处理剧本业务并使用 `FORGE_API_KEY`。两套 skill、脚本和认证环境变量独立，不会回退读取另一套 Token。导演台脚本不提供项目管理命令。
+
+人物路径使用累计路程驱动完整左右脚步态周期，按体型、身高和移动速度校准步幅；编辑器预览与导出共用绝对帧采样。起停使用姿态混合，终点保持最终位置和相位后恢复静态姿态，转角朝向平滑过渡。资源格式版本 2 返回已求解的腿部、手臂骨骼四元数、落脚信息和骨盆位移，Agent 在仓库外也可还原相同人物。网页对人物交会距离过近提供提示，不自动修改已有路径。
+
+放松站姿和行走使用模型实际手指骨骼校准手掌方向，手掌朝身体内侧、拇指侧朝前，手腕跟随前臂；手臂目标保持在可达范围内，肘部保留弯曲。骨盆高度由支撑腿长度和落脚位置计算，避免持续压低造成蹲着走。`test:director-hands` 使用真实 GLB 检查手掌、手腕、肘部、反向摆臂和蒙皮连续性；仍需结合连续预览判断动作观感。
 
 ## 参考实现
 

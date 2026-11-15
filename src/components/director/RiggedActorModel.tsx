@@ -9,7 +9,8 @@ import { DIRECTOR_ACTOR_ASSET_URL, describeDirectorActor, type DirectorActorRigO
 import { applyDirectorActorRig, captureDirectorActorRestPose, resolveDirectorActorPlacement } from '../../lib/director/actor-rig-runtime'
 
 /** Each actor gets its own bones/materials; geometry/textures remain GLTF cached. */
-export function RiggedActorModel({ color, bodyType = 'standard', poseId = 'stand', heightM = 1.72, motionPhase }: DirectorActorRigOptions) {
+export function RiggedActorModel({ color, bodyType = 'standard', poseId = 'stand', heightM = 1.72, motionPhase,
+  motionSpeedMps, motionStrideM, motionWeight, motion }: DirectorActorRigOptions) {
   const gltf = useLoader(GLTFLoader, DIRECTOR_ACTOR_ASSET_URL)
   const instance = useMemo(() => {
     const scene = cloneSkeleton(gltf.scene)
@@ -30,7 +31,9 @@ export function RiggedActorModel({ color, bodyType = 'standard', poseId = 'stand
     })
     return { root, scene, materials, skeletons, rest: captureDirectorActorRestPose(scene) }
   }, [gltf.scene])
-  const description = useMemo(() => describeDirectorActor({ color, bodyType, poseId, heightM, motionPhase }), [bodyType, color, heightM, motionPhase, poseId])
+  const description = useMemo(() => describeDirectorActor({ color, bodyType, poseId, heightM, motionPhase,
+    motionSpeedMps, motionStrideM, motionWeight, motion }),
+  [bodyType, color, heightM, motionPhase, poseId, motionSpeedMps, motionStrideM, motionWeight, motion])
 
   useLayoutEffect(() => {
     for (const material of instance.materials) {

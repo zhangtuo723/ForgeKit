@@ -6,7 +6,7 @@ import { readFileSync } from "node:fs";
 import { createRequire } from "node:module";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
-import { Group, PropertyBinding, Texture, Vector3 } from "three";
+import { Euler, Group, PropertyBinding, Quaternion, Texture, Vector3 } from "three";
 import { GLTFLoader } from "three/addons/loaders/GLTFLoader.js";
 import ts from "typescript";
 
@@ -92,7 +92,7 @@ function loadSource(filename) {
         : path.resolve(path.dirname(resolved), specifier);
       return loadSource(path.extname(target) ? target : `${target}.ts`);
     }
-    assert.ok(["node:crypto", "next/server"].includes(specifier), `Unexpected external dependency: ${specifier}`);
+    assert.ok(["node:crypto", "next/server", "three", "zod"].includes(specifier), `Unexpected external dependency: ${specifier}`);
     return nativeRequire(specifier);
   };
   new Function("module", "exports", "require", compiled)(module, module.exports, localRequire);
@@ -114,6 +114,8 @@ try {
   const { DIRECTOR_PRIMITIVE_GEOMETRY } = loadSource(path.join(root, "src/lib/director/director-primitive-geometry.ts"));
   const { DIRECTOR_FIXTURE_PARTS } = loadSource(path.join(root, "src/lib/director/director-primitive-parts.ts"));
   const { describeDirectorActor, directorActorBoneScales, DIRECTOR_ACTOR_POSES } = loadSource(path.join(root, "src/lib/director/actor-rig.ts"));
+  const { DIRECTOR_GAIT_DEFINITION, resolveDirectorGaitMetrics } = loadSource(path.join(root, "src/lib/director/actor-gait.ts"));
+  const { DIRECTOR_ACTOR_MOTION_SETTINGS } = loadSource(path.join(root, "src/lib/director/director-model.ts"));
   const reader = fixture("reader"), writer = fixture("writer", "write");
   const foreign = fixture("other-account");
   const defaults = { bodyType: "standard", poseId: "stand", heightM: 1.72, color: "#6D92A2" };
@@ -125,6 +127,15 @@ try {
       else if (value && typeof value === "object") Object.values(value).forEach(finite);
     }
     finite(rig);
+    for (const adjustment of rig.boneAdjustments) {
+      if (!adjustment.quaternion) continue;
+      assert.equal(adjustment.quaternion.length, 4);
+      const quaternion = new Quaternion().fromArray(adjustment.quaternion);
+      assert.ok(Math.abs(quaternion.length() - 1) < 1e-8, 'Resolved IK quaternion must be normalized');
+      const eulerQuaternion = new Quaternion().setFromEuler(new Euler(...adjustment.rotation, 'XYZ'));
+      assert.ok(Math.abs(Math.abs(quaternion.dot(eulerQuaternion)) - 1) < 1e-8,
+        'Euler fallback and resolved quaternion must describe the same offset');
+    }
     return JSON.parse(JSON.stringify(rig));
   }
 
@@ -154,7 +165,7 @@ try {
     assert.deepEqual((await request("", { token: writer.token })).data, baseline);
     assert.deepEqual((await request("", { token: foreign.token })).data, baseline);
     assert.ok(reader.key.lastUsedAt && writer.key.lastUsedAt && foreign.key.lastUsedAt);
-    assert.equal(baseline.resourceSchemaVersion, 1);
+    assert.equal(baseline.resourceSchemaVersion, 2);
     assert.equal(typeof baseline.resourceRevision, "string");
     assert.match(baseline.resourceRevision, /^[a-f0-9]{64}$/);
     const { resourceRevision, ...resources } = baseline;
@@ -206,6 +217,11 @@ try {
     assert.deepEqual(baseline.elements, DIRECTOR_ELEMENT_CATALOG);
     assert.deepEqual(baseline.primitiveGeometry, DIRECTOR_PRIMITIVE_GEOMETRY);
     assert.deepEqual(baseline.fixtures, DIRECTOR_FIXTURE_PARTS);
+    for (const [key, value] of Object.entries({ ...DIRECTOR_GAIT_DEFINITION, ...DIRECTOR_ACTOR_MOTION_SETTINGS })) {
+      assert.deepEqual(baseline.rendering.walk[key], value, `Server locomotion rule differs at ${key}`);
+    }
+    assert.deepEqual(baseline.rendering.walk.metrics, resolveDirectorGaitMetrics(defaults));
+    assert.ok(!('cyclesPerSecond' in baseline.rendering.walk), 'Do not advertise a fixed cadence');
     assert.deepEqual(baseline.coordinates, {
       unit: "meter", up: "+Y", actorForward: "+Z", elementRotationUnit: "degree",
       assetNodeUnits: "authored-local-preserve-hierarchy-matrices", poseControlUnit: "degree",
@@ -221,6 +237,7 @@ try {
     assert.equal(glb.readUInt32LE(8), glb.length);
     assert.equal(baseline.asset.bytes, glb.length);
     assert.equal(baseline.asset.sha256, digest(glb));
+    assert.equal(baseline.rendering.walk.calibrationAssetSha256, baseline.asset.sha256);
     const gltf = JSON.parse(glb.toString("utf8", 20, 20 + glb.readUInt32LE(12)));
     assert.equal(gltf.asset.version, "2.0");
     assert.equal(baseline.asset.jointCount, gltf.skins[0].joints.length);
@@ -252,6 +269,16 @@ try {
     const phase = (await request("poseId=walk&motionPhase=0.75")).data;
     const earlierPhase = (await request("poseId=walk&motionPhase=0.25")).data;
     assert.notDeepEqual(phase.actorRig, earlierPhase.actorRig, "Walk phase must change the returned pose");
+    const locomotion = { poseId: "walk", motionPhase: 1.25, motionSpeedMps: .95,
+      motionStrideM: 1.15, motionWeight: .6, motion: "walk" };
+    const moving = (await request(new URLSearchParams(locomotion).toString())).data;
+    assert.deepEqual(moving.actorRig, expectedRig(locomotion));
+    assert.deepEqual(moving.rendering.walk.metrics, resolveDirectorGaitMetrics({ ...defaults,
+      speedMps: locomotion.motionSpeedMps, motion: locomotion.motion }));
+    assert.notDeepEqual(moving.actorRig, expectedRig({ ...locomotion, motionWeight: 0 }));
+    assert.notEqual(moving.resourceRevision, earlierPhase.resourceRevision);
+    const running = { ...locomotion, motion: "run", motionSpeedMps: 2.5, motionStrideM: 2 };
+    assert.deepEqual((await request(new URLSearchParams(running).toString())).data.actorRig, expectedRig(running));
   });
 
   await check("all advertised bodies and poses can be requested as finite JSON", async () => {
@@ -283,6 +310,11 @@ try {
       "motionPhase=NaN", "motionPhase=Infinity", "motionPhase=", "motionPhase=-0.01", "motionPhase=1000000.01",
       "color=invalid", "color=%23abc", "color=", "projectId=untrusted",
       "bodyType=standard&bodyType=heavy", "heightM=1.7&heightM=1.8",
+      "motion=unknown", "motion=", "motion=walk&motion=run",
+      "motionSpeedMps=NaN", "motionSpeedMps=Infinity", "motionSpeedMps=-.1", "motionSpeedMps=20.001", "motionSpeedMps=",
+      "motionStrideM=NaN", "motionStrideM=0", "motionStrideM=.009", "motionStrideM=100.001", "motionStrideM=",
+      "motionWeight=NaN", "motionWeight=Infinity", "motionWeight=-.001", "motionWeight=1.001", "motionWeight=",
+      "motionSpeedMps=1&motionSpeedMps=2", "motionWeight=0&motionWeight=1", "motionStrideM=1&motionStrideM=2",
     ]) await request(query, { status: 400 });
     // Authentication precedes parsing, so bad queries cannot bypass the key gate.
     assert.equal((await request("heightM=NaN", { token: null, status: 401 })).calls.length, 0);
@@ -291,14 +323,27 @@ try {
 
   await check("actual skinned GLB stays grounded and correctly sized under transformed parents", async () => {
     // Runtime helpers and GLTFLoader must share ESM Three classes for instanceof.
-    const compileModule = filename => ts.transpileModule(readFileSync(path.join(root, "src/lib/director", filename), "utf8"), {
-      compilerOptions: { target: ts.ScriptTarget.ES2022, module: ts.ModuleKind.ESNext },
-    }).outputText;
     const moduleUrl = source => `data:text/javascript;base64,${Buffer.from(source).toString("base64")}`;
-    const rigUrl = moduleUrl(compileModule("actor-rig.ts"));
-    const runtimeUrl = moduleUrl(compileModule("actor-rig-runtime.ts")
-      .replace(/from (['"])three\1/g, `from '${import.meta.resolve("three")}'`)
-      .replace(/from (['"])\.\/actor-rig\1/g, `from '${rigUrl}'`));
+    const esmCache = new Map();
+    function sourceUrl(filename) {
+      const resolved = path.resolve(filename);
+      if (esmCache.has(resolved)) return esmCache.get(resolved);
+      let source = resolved.endsWith('.json')
+        ? `export default ${JSON.stringify(JSON.parse(readFileSync(resolved, 'utf8')))};`
+        : ts.transpileModule(readFileSync(resolved, 'utf8'), {
+          compilerOptions: { target: ts.ScriptTarget.ES2022, module: ts.ModuleKind.ESNext },
+        }).outputText;
+      source = source.replace(/from (['"])([^'"]+)\1/g, (statement, quote, specifier) => {
+        if (specifier === 'three') return `from '${import.meta.resolve('three')}'`;
+        assert.ok(specifier.startsWith('.'), `Unexpected ESM dependency ${specifier}`);
+        const target = path.resolve(path.dirname(resolved), specifier);
+        return `from '${sourceUrl(path.extname(target) ? target : `${target}.ts`)}'`;
+      });
+      const url = moduleUrl(source);
+      esmCache.set(resolved, url);
+      return url;
+    }
+    const runtimeUrl = sourceUrl(path.join(root, 'src/lib/director/actor-rig-runtime.ts'));
     const { applyDirectorActorRig, captureDirectorActorRestPose, directorActorLocalBounds, resolveDirectorActorPlacement } = await import(runtimeUrl);
     const loader = new GLTFLoader();
     loader.register(() => ({ name: "offline-textures", loadTexture: async () => new Texture() }));
@@ -331,9 +376,17 @@ try {
       const positions = [];
       for (const motionPhase of [0, 0.25, 0.5, 0.75]) {
         const description = describeDirectorActor({ bodyType: body.id, poseId: "walk", heightM: 1.72, motionPhase });
-        positions.push(resolveDirectorActorPlacement(scene, rest, description).position);
+        const placement = resolveDirectorActorPlacement(scene, rest, description);
+        positions.push(placement.position);
+        assert.equal(placement.position[0], 0);
+        assert.equal(placement.position[2], 0);
+        scene.position.set(...placement.position); actorScale.scale.setScalar(placement.scale);
+        applyDirectorActorRig(scene, rest, description);
+        const bounds = directorActorLocalBounds(scene);
+        const floor = (bounds.min.y + scene.position.y) * placement.scale;
+        assert.ok(Math.abs(floor) < .002, `${body.id}/walk/${motionPhase} floor contact error is ${floor}m`);
       }
-      positions.forEach(position => assert.deepEqual(position, positions[0], "Walking must preserve its root anchor"));
+      assert.ok(positions.every(position => position.every(Number.isFinite)), 'Authored pelvis offsets must remain finite');
       assert.deepEqual(ancestor.position.toArray(), [2, 3, -4], "Pose changes must preserve the scene anchor");
     }
   });

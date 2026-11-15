@@ -27,6 +27,8 @@ python scripts/forge_director.py model --output director-actor.glb
 
 `resources` 为只读 `GET /resources`；`model` 根据该接口的同站模型地址下载 GLB 并校验大小和 SHA-256。两者都无需项目 ID，读权限 Token 即可。资源接口尚未部署或返回不支持的资源版本时明确报告，不回退读取仓库或假装已经预览。
 
+行走预览使用服务端当前步态定义，按路径累计距离同步步频；检查连续播放中的脚底滑动、手臂与身体穿模及起停过渡，不能只用几张静帧判断动作质量。资源 CLI 支持 `--motion-speed`、`--motion-stride`、`--motion-weight` 和 `--motion`，详细用法见资源参考。
+
 修改场景前先读取当前场景，不调用 Studio 统计或项目列表来探测连接。
 
 ```bash

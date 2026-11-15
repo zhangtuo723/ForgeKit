@@ -1,8 +1,10 @@
 // Pose control conventions adapted from aigc_line. MIT notice:
 // docs/third-party/aigc-line-LICENSE.txt. The GLB has its own asset license.
 import type { DirectorBodyType, DirectorPoseId } from './director.types'
+import { Euler, Quaternion } from 'three'
+import { resolveDirectorGaitBlendRoot, sampleDirectorGait, sampleDirectorRelaxedArms } from './actor-gait'
 
-export const DIRECTOR_ACTOR_RIG_VERSION = 'ue-mannequin-poses-v2'
+export const DIRECTOR_ACTOR_RIG_VERSION = 'ue-mannequin-poses-v4'
 export const DIRECTOR_ACTOR_ASSET_URL = '/models/director/ue-mannequin-retopology.glb'
 
 export type DirectorRigVector = [number, number, number]
@@ -178,27 +180,38 @@ export interface DirectorActorRigOptions {
   heightM?: number
   color?: string
   motionPhase?: number
+  motionSpeedMps?: number
+  motionStrideM?: number
+  motionWeight?: number
+  motion?: 'walk' | 'run'
 }
 export interface DirectorActorBoneAdjustment {
   bone: string
   /** XYZ Euler offset in radians, post-multiplied onto the rest quaternion. */
   rotation: DirectorRigVector
+  /** Same rest-relative offset as rotation, avoiding Euler branch ambiguity. */
+  quaternion?: [number, number, number, number]
   scale: DirectorRigVector
 }
 
 const rad = (value = 0) => value * Math.PI / 180
 
 /** Shared by the browser renderer and server resource API; no DOM or I/O. */
-export function describeDirectorActor({ poseId = 'stand', bodyType = 'standard', heightM = 1.72, color = '#38a0b3', motionPhase }: DirectorActorRigOptions = {}) {
-  const controls: DirectorRigControls = { ...NEUTRAL, ...DIRECTOR_ACTOR_POSE_CONTROLS[poseId] }
-  if (poseId === 'walk' && motionPhase !== undefined) {
-    const swing = Math.sin(motionPhase * Math.PI * 2)
-    controls['leftShoulder.pitch'] = 28 + swing * 20
-    controls['rightShoulder.pitch'] = 28 - swing * 20
-    controls['leftHip.pitch'] = -swing * 18
-    controls['rightHip.pitch'] = swing * 18
-    controls['leftKnee.bend'] = Math.max(-6, swing * 10 - 6)
-    controls['rightKnee.bend'] = Math.max(-6, -swing * 10 - 6)
+export function describeDirectorActor({ poseId = 'stand', bodyType = 'standard', heightM = 1.72, color = '#38a0b3', motionPhase,
+  motionSpeedMps, motionStrideM, motionWeight = 1, motion = 'walk' }: DirectorActorRigOptions = {}) {
+  const basePoseId = motionPhase !== undefined && poseId === 'walk' ? 'stand' : poseId
+  const controls: DirectorRigControls = { ...NEUTRAL, ...DIRECTOR_ACTOR_POSE_CONTROLS[basePoseId] }
+  const gait = motionPhase !== undefined ? sampleDirectorGait({ bodyType, heightM, motionPhase, motionSpeedMps, motionStrideM, motion }) : null
+  const weight = gait ? Math.min(1, Math.max(0, motionWeight)) : 0
+  if (gait) {
+    for (const channel of Object.keys(controls)) {
+      controls[channel] = (controls[channel] ?? 0) * (1 - weight) + (NEUTRAL[channel] ?? 0) * weight
+    }
+    for (const [channel, value] of Object.entries(gait.bodyControls)) controls[channel] = (controls[channel] ?? 0) + value * weight
+    // The asset already has flexed interphalangeal joints. A small additional
+    // curl gives a relaxed hand; a large offset closes the tips into the thigh.
+    controls['leftFingers.curl'] = (controls['leftFingers.curl'] ?? 10) * (1 - weight) + 8 * weight
+    controls['rightFingers.curl'] = (controls['rightFingers.curl'] ?? 10) * (1 - weight) + 8 * weight
   }
   const b = DIRECTOR_ACTOR_BONES
   const spine = (prefix: string): DirectorRigVector => [rad(controls[`${prefix}.yaw`]), rad(controls[`${prefix}.roll`]), -rad(controls[`${prefix}.pitch`])]
@@ -232,27 +245,53 @@ export function describeDirectorActor({ poseId = 'stand', bodyType = 'standard',
   const boneAdjustments: DirectorActorBoneAdjustment[] = [...new Set([...Object.keys(rotations), ...Object.keys(scales)])].map((bone) => ({
     bone, rotation: rotations[bone] ?? [0, 0, 0], scale: scales[bone] ?? [1, 1, 1],
   }))
+  if (basePoseId === 'stand') {
+    for (const solved of sampleDirectorRelaxedArms(bodyType)) {
+      const adjustment = boneAdjustments.find(item => item.bone === solved.bone)!
+      adjustment.quaternion = solved.quaternion
+      const euler = new Euler().setFromQuaternion(new Quaternion().fromArray(solved.quaternion), 'XYZ')
+      adjustment.rotation = [euler.x, euler.y, euler.z]
+    }
+  }
+  if (gait) {
+    for (const solved of gait.adjustments) {
+      const adjustment = boneAdjustments.find(item => item.bone === solved.bone)!
+      const quaternion = (adjustment.quaternion ? new Quaternion().fromArray(adjustment.quaternion) : new Quaternion().setFromEuler(new Euler(...adjustment.rotation, 'XYZ')))
+        .slerp(new Quaternion().fromArray(solved.quaternion), weight)
+      adjustment.quaternion = quaternion.toArray()
+      const euler = new Euler().setFromQuaternion(quaternion, 'XYZ')
+      adjustment.rotation = [euler.x, euler.y, euler.z]
+    }
+  }
+  const motionOffsetM: DirectorRigVector = gait ? resolveDirectorGaitBlendRoot({ bodyType, heightM, basePoseId, weight, controls,
+    boneAdjustments, fallbackRootOffsetM: gait.rootOffsetM }) : [0, 0, 0]
   return {
     modelId: 'director-rig-v1' as const,
     rigVersion: DIRECTOR_ACTOR_RIG_VERSION,
     assetUrl: DIRECTOR_ACTOR_ASSET_URL,
     poseId, bodyType, heightM, color,
     motionPhase: motionPhase ?? null,
+    motionSpeedMps: motionSpeedMps ?? null, motionStrideM: motionStrideM ?? gait?.strideM ?? null,
+    motionWeight: gait ? weight : null, motion: gait ? motion : null,
+    locomotion: gait ? { version: gait.version, phase: gait.phase, strideM: gait.strideM, speedMps: gait.speedMps,
+      weight, stanceFraction: gait.stanceFraction, feet: gait.feet, solver: gait.solver, basePoseId } : null,
     controls, boneAdjustments,
     root: {
       position: [0, 0, 0] as DirectorRigVector,
       rotation: [0, 0, 0] as DirectorRigVector,
       scaleRule: 'heightM / standing-profile-skinned-bounds-height' as const,
+      motionOffsetM,
     },
     grounding: {
       strategy: 'posed-skinned-vertex-min-y' as const,
-      referencePoseId: poseId,
-      referenceMotionPhase: poseId === 'walk' && motionPhase !== undefined ? 0 : null,
+      referencePoseId: basePoseId,
+      referenceMotionPhase: null,
+      locomotionStandWeight: weight,
       stableDuringWalk: true,
       preserveRootXZ: true,
     },
     material: { color, roughness: 0.68, metalness: 0.04 },
-    rotationConvention: 'restQuaternion * Quaternion(EulerXYZ(rotationRadians))' as const,
+    rotationConvention: 'restQuaternion * (quaternionXYZW ?? Quaternion(EulerXYZ(rotationRadians))); quaternion takes precedence' as const,
   }
 }
 

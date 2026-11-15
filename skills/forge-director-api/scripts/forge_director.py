@@ -167,7 +167,7 @@ def actor_color(value):
 
 def resource_data(result):
     data = result.get("data") if isinstance(result, dict) else None
-    if (not isinstance(data, dict) or data.get("resourceSchemaVersion") != 1
+    if (not isinstance(data, dict) or data.get("resourceSchemaVersion") not in (1, 2)
             or not isinstance(data.get("resourceRevision"), str) or not data["resourceRevision"]
             or not isinstance(data.get("actorRig"), dict) or not isinstance(data.get("asset"), dict)
             or not isinstance(data.get("bodyProfiles"), list) or not isinstance(data.get("poses"), list)):
@@ -229,6 +229,10 @@ def build_parser():
     resources.add_argument("--height", type=actor_height, help="人物身高（米）")
     resources.add_argument("--color", type=actor_color)
     resources.add_argument("--motion-phase", type=float, help="步态周期位置；非负有限数，由服务端校验")
+    resources.add_argument("--motion-speed", type=float, help="人物局部移动速度（米/秒，0–20）；用于标定步幅")
+    resources.add_argument("--motion-stride", type=float, help="完整左右步态周期的移动距离（米，0.01–100）")
+    resources.add_argument("--motion-weight", type=float, help="起停混合权重（0–1）")
+    resources.add_argument("--motion", choices=("walk", "run"), help="路径运动类型")
     resources.add_argument("--output", help="将资源 data 写入新的 UTF-8 JSON 文件")
     model = actions.add_parser("model", help="按资源接口的地址下载当前 GLB，校验 SHA-256，无需项目 ID")
     model.add_argument("--output", required=True, help="新的 .glb 输出文件，不覆盖已有文件")
@@ -241,12 +245,16 @@ def execute(args):
         options = {}
         if args.action == "resources":
             for flag, field in (("body_type", "bodyType"), ("pose", "poseId"), ("height", "heightM"),
-                                ("color", "color"), ("motion_phase", "motionPhase")):
+                                ("color", "color"), ("motion_phase", "motionPhase"),
+                                ("motion_speed", "motionSpeedMps"), ("motion_stride", "motionStrideM"),
+                                ("motion_weight", "motionWeight"), ("motion", "motion")):
                 value = getattr(args, flag)
                 if value is not None:
                     options[field] = value
-            if "motionPhase" in options and (not math.isfinite(options["motionPhase"]) or not 0 <= options["motionPhase"] <= 1000000):
-                raise CliError("motionPhase 须为 0 到 1000000 的有限数。")
+            for field, minimum, maximum in (("motionPhase", 0, 1000000), ("motionSpeedMps", 0, 20),
+                                             ("motionStrideM", .01, 100), ("motionWeight", 0, 1)):
+                if field in options and (not math.isfinite(options[field]) or not minimum <= options[field] <= maximum):
+                    raise CliError(f"{field} 须为 {minimum} 到 {maximum} 的有限数。")
         result = client.resources(options)
         data = resource_data(result)
         if args.action == "model":

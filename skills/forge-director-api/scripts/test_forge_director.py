@@ -290,6 +290,24 @@ class CliTests(unittest.TestCase):
         self.assertEqual(self.run_cli("model", "--output", str(invalid))[0], 1)
         self.assertFalse(invalid.exists())
 
+    def test_resources_distance_driven_motion_options_and_bounds(self):
+        self.server.resources["resourceSchemaVersion"] = 2
+        code, out, err = self.run_cli("resources", "--pose", "walk", "--motion-phase", "1.25",
+            "--motion-speed", "0.95", "--motion-stride", "1.15", "--motion-weight", "0.6", "--motion", "walk")
+        self.assertEqual(code, 0, err)
+        self.assertEqual(json.loads(out)["data"]["resourceSchemaVersion"], 2)
+        query = parse_qs(urlsplit(self.server.calls[-1][1]).query)
+        self.assertEqual(query, {"poseId": ["walk"], "motionPhase": ["1.25"], "motionSpeedMps": ["0.95"],
+            "motionStrideM": ["1.15"], "motionWeight": ["0.6"], "motion": ["walk"]})
+        self.assertNotIn(WORKBENCH_KEY, out + err)
+        self.server.calls = []
+        for flag, values in (("--motion-speed", ("nan", "inf", "-0.1", "20.1")),
+                             ("--motion-stride", ("nan", "0", "0.009", "100.1")),
+                             ("--motion-weight", ("nan", "inf", "-0.01", "1.01"))):
+            for value in values:
+                self.assertEqual(self.run_cli("resources", flag, value)[0], 1)
+        self.assertEqual(self.server.calls, [])
+
     def test_model_refuses_foreign_urls_and_redirects_without_leaking_key(self):
         target = self.folder / "unsafe.glb"
         for url in ("https://example.com/asset.glb", "/models/director/../secret.glb",

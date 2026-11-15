@@ -29,7 +29,9 @@ export function applyDirectorActorRig(scene: Object3D, rest: DirectorActorRestPo
   for (const adjustment of description.boneAdjustments) {
     const bone = rest.get(adjustment.bone)
     if (!bone) continue
-    bone.object.quaternion.multiply(rotation.setFromEuler(euler.set(...adjustment.rotation, 'XYZ')))
+    bone.object.quaternion.multiply(adjustment.quaternion
+      ? rotation.fromArray(adjustment.quaternion)
+      : rotation.setFromEuler(euler.set(...adjustment.rotation, 'XYZ')))
     bone.object.scale.multiply(new Vector3(...adjustment.scale))
   }
   scene.parent?.updateWorldMatrix(true, false)
@@ -67,9 +69,10 @@ export function directorActorLocalBounds(scene: Object3D): Box3 {
 const standingHeights = new Map<string, number>()
 const groundOffsets = new Map<string, number>()
 
-/** Resolve geometry-dependent placement once per body/pose, then restore the
- * requested pose. Only model-local Y changes: scene X/Z and path anchors stay put.
- * Walk uses a canonical phase instead of shifting the whole actor every frame.
+/** Cache geometry-dependent body/pose placement. The caller applies the requested
+ * descriptor once after setting this placement; cache misses temporarily sample
+ * neutral poses here. Locomotion adds its authored pelvis offset in physical
+ * meters, independent of actor/path X/Z and playback sampling history.
  */
 export function resolveDirectorActorPlacement(scene: Object3D, rest: DirectorActorRestPose, description: DirectorActorRigDescription): { scale: number; position: DirectorRigVector } {
   const bodyKey = `${description.rigVersion}:${description.bodyType}`
@@ -80,20 +83,21 @@ export function resolveDirectorActorPlacement(scene: Object3D, rest: DirectorAct
     standingHeight = Number.isFinite(standingHeight) && standingHeight > 0.001 ? standingHeight : 1.821247
     standingHeights.set(bodyKey, standingHeight)
   }
-  const animatedWalk = description.poseId === 'walk' && description.motionPhase !== null
-  const poseKey = `${bodyKey}:${description.poseId}:${animatedWalk ? 'animated' : 'static'}`
-  let groundOffset = groundOffsets.get(poseKey)
-  if (groundOffset === undefined) {
-    const reference = describeDirectorActor({
-      bodyType: description.bodyType,
-      poseId: description.poseId,
-      motionPhase: animatedWalk ? 0 : undefined,
-    })
-    applyDirectorActorRig(scene, rest, reference)
-    const minY = directorActorLocalBounds(scene).min.y
-    groundOffset = Number.isFinite(minY) ? -minY : 0
-    groundOffsets.set(poseKey, groundOffset)
+  const offsetFor = (poseId: DirectorActorRigDescription['poseId']) => {
+    const poseKey = `${bodyKey}:${poseId}`
+    let offset = groundOffsets.get(poseKey)
+    if (offset === undefined) {
+      applyDirectorActorRig(scene, rest, describeDirectorActor({ bodyType: description.bodyType, poseId }))
+      const minY = directorActorLocalBounds(scene).min.y
+      offset = Number.isFinite(minY) ? -minY : 0
+      groundOffsets.set(poseKey, offset)
+    }
+    return offset
   }
-  applyDirectorActorRig(scene, rest, description)
-  return { scale: description.heightM / standingHeight, position: [0, groundOffset, 0] }
+  const baseOffset = offsetFor(description.grounding.referencePoseId)
+  const weight = description.grounding.locomotionStandWeight
+  const groundOffset = description.locomotion ? baseOffset * (1 - weight) + offsetFor('stand') * weight : baseOffset
+  const scale = description.heightM / standingHeight
+  return { scale, position: [description.root.motionOffsetM[0] / scale,
+    groundOffset + description.root.motionOffsetM[1] / scale, description.root.motionOffsetM[2] / scale] }
 }

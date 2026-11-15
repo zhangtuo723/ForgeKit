@@ -2,6 +2,7 @@
 import type {
   DirectorAspectRatio,
   DirectorActorTrack,
+  DirectorActorMotion,
   DirectorActorModelId,
   DirectorBodyType,
   DirectorCameraKeyframe,
@@ -17,6 +18,8 @@ import { directorProjectSchema } from './director-schema'
 import { directorElementCatalogEntry } from './director-element-catalog'
 import { DIRECTOR_ACTOR_MODELS, DIRECTOR_BODY_PROFILES } from './actor-model'
 import { DIRECTOR_ACTOR_POSES } from './actor-rig'
+import type { DirectorActorRigOptions } from './actor-rig'
+import { resolveDirectorGaitMetrics } from './actor-gait'
 
 const clone = <T,>(value: T): T => structuredClone(value)
 
@@ -334,6 +337,47 @@ interface DirectorActorPathGeometry {
   points: DirectorVec3[]
   lengths: number[]
   totalLength: number
+  headingKeys: Array<{ distance: number; yaw: number }>
+}
+
+export const DIRECTOR_ACTOR_MOTION_SETTINGS = {
+  phaseSource: 'cumulative-path-distance / calibrated-stride' as const,
+  startBlendSec: 0.20,
+  stopBlendSec: 0.28,
+  turnBlendDistanceM: 0.25,
+  rootTiming: 'existing-constant-speed-path-preserved' as const,
+  stopSampling: 'freeze-final-distance-and-phase-then-blend-to-rest' as const,
+}
+
+/** Unwrapped shortest-angle corner turns, sampled by distance rather than playback history. */
+function directorActorHeadingKeys(points: DirectorVec3[], lengths: number[]): DirectorActorPathGeometry['headingKeys'] {
+  const segments: Array<{ start: number; end: number; yaw: number }> = []
+  let distance = 0
+  let previousYaw: number | undefined
+  for (let index = 0; index < lengths.length; index += 1) {
+    const length = lengths[index]
+    const dx = points[index + 1].x - points[index].x
+    const dz = points[index + 1].z - points[index].z
+    if (length > 1e-6 && Math.hypot(dx, dz) > 1e-6) {
+      let yaw = Math.atan2(dx, dz) * 180 / Math.PI
+      if (previousYaw !== undefined) yaw = previousYaw + (((yaw - previousYaw + 180) % 360 + 360) % 360) - 180
+      segments.push({ start: distance, end: distance + length, yaw })
+      previousYaw = yaw
+    }
+    distance += length
+  }
+  if (!segments.length) return []
+  const keys = [{ distance: 0, yaw: segments[0].yaw }]
+  for (let index = 1; index < segments.length; index += 1) {
+    const before = segments[index - 1]
+    const after = segments[index]
+    const window = Math.min(DIRECTOR_ACTOR_MOTION_SETTINGS.turnBlendDistanceM,
+      (before.end - before.start) * 0.45, (after.end - after.start) * 0.45)
+    keys.push({ distance: after.start - window, yaw: before.yaw })
+    keys.push({ distance: after.start + window, yaw: after.yaw })
+  }
+  keys.push({ distance, yaw: segments[segments.length - 1].yaw })
+  return keys
 }
 
 const actorPathGeometryCache = new WeakMap<DirectorActorTrack, DirectorActorPathGeometry>()
@@ -349,9 +393,20 @@ function directorActorPathGeometry(track: DirectorActorTrack): DirectorActorPath
     points,
     lengths,
     totalLength: lengths.reduce((sum, length) => sum + length, 0),
+    headingKeys: directorActorHeadingKeys(points, lengths),
   }
   actorPathGeometryCache.set(track, geometry)
   return geometry
+}
+
+export function directorActorPathLength(track: DirectorActorTrack): number {
+  return directorActorPathGeometry(track).totalLength
+}
+
+function directorActorTrackAmount(track: DirectorActorTrack, frame: number): number {
+  const duration = Math.max(1, track.endFrame - track.startFrame)
+  const safeFrame = Number.isFinite(frame) ? frame : track.startFrame
+  return Math.min(1, Math.max(0, (safeFrame - track.startFrame) / duration))
 }
 
 /** Samples a deterministic, constant-speed position along a persisted actor polyline. */
@@ -359,9 +414,7 @@ export function sampleDirectorActorPosition(track: DirectorActorTrack, frame: nu
   const { points, lengths, totalLength } = directorActorPathGeometry(track)
   if (points.length === 0) return vec3()
   if (points.length === 1) return clone(points[0])
-  const duration = Math.max(1, track.endFrame - track.startFrame)
-  const safeFrame = Number.isFinite(frame) ? frame : track.startFrame
-  const amount = Math.min(1, Math.max(0, (safeFrame - track.startFrame) / duration))
+  const amount = directorActorTrackAmount(track, frame)
   if (totalLength <= 1e-6) return clone(points[0])
   let remaining = amount * totalLength
   for (let index = 0; index < lengths.length; index += 1) {
@@ -386,16 +439,159 @@ export function sampleDirectorActorTransform(
   if (!track.orientToPath || track.points.length < 2) {
     return { ...clone(element.transform), position }
   }
-  const nearbyFrame = frame >= track.endFrame ? frame - 1 : frame + 1
-  const nearby = sampleDirectorActorPosition(track, nearbyFrame)
-  const direction = frame >= track.endFrame
-    ? { x: position.x - nearby.x, z: position.z - nearby.z }
-    : { x: nearby.x - position.x, z: nearby.z - position.z }
+  const { totalLength, headingKeys } = directorActorPathGeometry(track)
+  const distance = directorActorTrackAmount(track, frame) * totalLength
   const rotation = clone(element.transform.rotation)
-  if (Math.hypot(direction.x, direction.z) > 1e-6) {
-    rotation.y = Math.atan2(direction.x, direction.z) * 180 / Math.PI
+  if (headingKeys.length) {
+    const right = headingKeys.findIndex((key) => key.distance >= distance)
+    if (right <= 0) rotation.y = headingKeys[right === 0 ? 0 : headingKeys.length - 1].yaw
+    else {
+      const from = headingKeys[right - 1]
+      const to = headingKeys[right]
+      const amount = (distance - from.distance) / Math.max(1e-6, to.distance - from.distance)
+      rotation.y = lerp(from.yaw, to.yaw, interpolationAmount('smooth', amount))
+    }
   }
   return { ...clone(element.transform), position, rotation }
+}
+
+export interface DirectorActorMotionSample {
+  transform: DirectorTransform
+  hasTrack: boolean
+  /** Cumulative scene-space path distance, clamped before/after the track. */
+  distanceM: number
+  /** Actual scene-space translation speed; zero outside the moving interval. */
+  speedMps: number
+  /** Track calibration speed retained while the final pose settles. */
+  referenceSpeedMps: number
+  phase: number
+  /** Scene-space distance for one full left+right gait cycle. */
+  strideM: number
+  weight: number
+  motion: DirectorActorMotion
+  /** Exact mapping consumed by the UI, resource previews and offline export QA. */
+  rigOptions: DirectorActorRigOptions
+}
+
+/** Absolute-time locomotion: preview, reverse seeking and export share this sampler. */
+export function sampleDirectorActorMotion(
+  shot: DirectorShot,
+  element: DirectorElement,
+  frame: number,
+  fps = 24,
+): DirectorActorMotionSample {
+  const track = shot.actorTracks.find((item) => item.elementId === element.id)
+  const baseOptions: DirectorActorRigOptions = {
+    color: element.color, bodyType: element.bodyType, heightM: element.heightM, poseId: element.poseId,
+  }
+  const actorTransform = sampleDirectorActorTransform(shot, element, frame)
+  const pathLength = track ? directorActorPathLength(track) : 0
+  const durationFrames = track ? track.endFrame - track.startFrame : 0
+  if (!track || durationFrames <= 0 || pathLength <= 1e-6) {
+    return { transform: actorTransform, hasTrack: Boolean(track), distanceM: 0, speedMps: 0,
+      referenceSpeedMps: 0, phase: 0, strideM: 0, weight: 0, motion: track?.motion ?? 'walk', rigOptions: baseOptions }
+  }
+  const safeFps = Number.isFinite(fps) && fps > 0 ? fps : 24
+  const safeFrame = Number.isFinite(frame) ? frame : track.startFrame
+  const amount = directorActorTrackAmount(track, safeFrame)
+  const distanceM = amount * pathLength
+  const referenceSpeedMps = pathLength / (durationFrames / safeFps)
+  // The gait is authored in actor-local metres. Scene scale along the actor's
+  // forward axis changes the actual stride, but must not change path blocking.
+  const forwardScale = Math.max(0.001, Math.abs(element.transform.scale.z))
+  const gaitSpeedMps = referenceSpeedMps / forwardScale
+  const metrics = resolveDirectorGaitMetrics({ bodyType: element.bodyType,
+    heightM: element.heightM, speedMps: gaitSpeedMps, motion: track.motion })
+  const strideM = Math.max(1e-9, metrics.strideM * forwardScale)
+  const startWeight = interpolationAmount('smooth', (safeFrame - track.startFrame) / (safeFps * DIRECTOR_ACTOR_MOTION_SETTINGS.startBlendSec))
+  const stopWeight = 1 - interpolationAmount('smooth', (safeFrame - track.endFrame) / (safeFps * DIRECTOR_ACTOR_MOTION_SETTINGS.stopBlendSec))
+  const weight = startWeight * stopWeight
+  const phase = distanceM / strideM
+  return {
+    transform: actorTransform, hasTrack: true, distanceM,
+    speedMps: safeFrame >= track.startFrame && safeFrame < track.endFrame ? referenceSpeedMps : 0,
+    referenceSpeedMps, phase, strideM, weight, motion: track.motion,
+    rigOptions: { ...baseOptions, motionPhase: phase, motionSpeedMps: gaitSpeedMps,
+      motionStrideM: metrics.strideM, motionWeight: weight, motion: track.motion },
+  }
+}
+
+export interface DirectorActorProximityWarning {
+  elementIds: [string, string]
+  frame: number
+  distanceM: number
+  recommendedDistanceM: number
+  message: string
+}
+
+/** Advisory capsule clearance, not a mesh collision solver. Never changes blocking. */
+export function directorActorProximityWarnings(
+  shot: DirectorShot,
+  elements: DirectorElement[],
+  fps = 24,
+): DirectorActorProximityWarning[] {
+  const actors = elements.filter((element) => element.kind === 'actor' && element.visible)
+  const tracks = new Map(shot.actorTracks.map((track) => [track.elementId, track]))
+  const moving = actors.map((actor, index) => tracks.has(actor.id) ? index : -1).filter((index) => index >= 0)
+  if (actors.length < 2 || moving.length === 0) return []
+  const maxFrame = directorMaxFrame(shot, fps)
+  const steps = Math.min(600, Math.max(1, Math.ceil(shot.durationSec * 8)))
+  const warnings = new Map<string, DirectorActorProximityWarning>()
+  const profiles = new Map(DIRECTOR_BODY_PROFILES.map((profile) => [profile.id, profile]))
+  const radii = actors.map((actor) => {
+    const profile = profiles.get(actor.bodyType ?? 'standard') ?? DIRECTOR_BODY_PROFILES[0]
+    const height = actor.heightM ?? profile.defaultHeightM
+    return 0.28 * (height / 1.72) * profile.shoulder * Math.max(Math.abs(actor.transform.scale.x), Math.abs(actor.transform.scale.z))
+  })
+  const heights = actors.map((actor) => (actor.heightM ?? 1.72) * Math.abs(actor.transform.scale.y))
+  // A cell is at least as wide as the largest possible pair clearance, so a
+  // fixed 3x3 query remains conservative even for unusually large actor scales.
+  const largestRadius = radii.reduce((largest, radius) => Math.max(largest, radius), 0)
+  const cellSize = Math.max(2.4, largestRadius * 2 + .12)
+  const positions = actors.map((actor) => actor.transform.position)
+  const stationaryBuckets = new Map<string, number[]>()
+  const addToBucket = (buckets: Map<string, number[]>, index: number) => {
+    const position = positions[index]
+    const key = `${Math.floor(position.x / cellSize)}/${Math.floor(position.z / cellSize)}`
+    const bucket = buckets.get(key) ?? []
+    bucket.push(index)
+    buckets.set(key, bucket)
+  }
+  actors.forEach((actor, index) => { if (!tracks.has(actor.id)) addToBucket(stationaryBuckets, index) })
+  for (let sample = 0; sample <= steps; sample += 1) {
+    const frame = maxFrame * sample / steps
+    const movingBuckets = new Map<string, number[]>()
+    const candidateBuckets = [stationaryBuckets, movingBuckets]
+    for (const index of moving) {
+      positions[index] = sampleDirectorActorPosition(tracks.get(actors[index].id)!, frame)
+      const position = positions[index]
+      const cellX = Math.floor(position.x / cellSize)
+      const cellZ = Math.floor(position.z / cellSize)
+      for (let dx = -1; dx <= 1; dx += 1) {
+        for (let dz = -1; dz <= 1; dz += 1) {
+          const key = `${cellX + dx}/${cellZ + dz}`
+          for (const buckets of candidateBuckets) for (const other of buckets.get(key) ?? []) {
+            if (Math.abs(position.y - positions[other].y) > Math.max(heights[index], heights[other])) continue
+            const distance = Math.hypot(position.x - positions[other].x, position.z - positions[other].z)
+            const recommended = radii[index] + radii[other] + .12
+            if (distance >= recommended) continue
+            const pair = [actors[other].id, actors[index].id].sort() as [string, string]
+            const pairId = pair.join('/')
+            if (warnings.has(pairId) || warnings.size < 12) {
+              const previous = warnings.get(pairId)
+              if (!previous || previous.distanceM > distance) warnings.set(pairId, {
+                elementIds: pair, frame, distanceM: distance, recommendedDistanceM: recommended,
+                message: `${actors[other].name} 与 ${actors[index].name} 在约 ${(frame / fps).toFixed(1)} 秒距离过近，请检查擦肩与摆臂空间`,
+              })
+              if (warnings.size >= 12) return [...warnings.values()]
+            }
+          }
+        }
+      }
+      addToBucket(movingBuckets, index)
+    }
+  }
+  return [...warnings.values()]
 }
 
 export function upsertDirectorActorTrack(
