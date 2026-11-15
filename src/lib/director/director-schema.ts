@@ -19,6 +19,7 @@ const transformSchema = z.object({
 const poseSchema = z.enum([
   'stand', 'walk', 'sit', 'arms-crossed', 'point', 'kneel',
   'hands-on-hips', 'wave', 'hands-up', 'crouch', 'lean', 'look-back',
+  'stand-talk', 'read', 'sit-talk', 'sit-read',
 ])
 
 export const directorElementSchema = z.object({

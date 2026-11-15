@@ -7,7 +7,6 @@ import type {
   DirectorCameraKeyframe,
   DirectorElement,
   DirectorElementKind,
-  DirectorPoseId,
   DirectorProject,
   DirectorSceneDraft,
   DirectorShot,
@@ -17,6 +16,7 @@ import type {
 import { directorProjectSchema } from './director-schema'
 import { directorElementCatalogEntry } from './director-element-catalog'
 import { DIRECTOR_ACTOR_MODELS, DIRECTOR_BODY_PROFILES } from './actor-model'
+import { DIRECTOR_ACTOR_POSES } from './actor-rig'
 
 const clone = <T,>(value: T): T => structuredClone(value)
 
@@ -68,7 +68,7 @@ export function createDirectorElement(kind: DirectorElementKind, index: number):
     visible: true,
     locked: false,
     poseId: actorLike ? 'stand' : undefined,
-    actorModelId: actorLike ? 'lightweight-v1' : undefined,
+    actorModelId: actorLike ? 'director-rig-v1' : undefined,
     bodyType: actorLike ? 'standard' : undefined,
     heightM: actorLike ? 1.72 : undefined,
     rows: kind === 'crowd' ? 2 : undefined,
@@ -572,8 +572,8 @@ export function normalizeDirectorProject(value: unknown, fallbackName = '未命�
     if (element.kind !== 'actor' && element.kind !== 'crowd') return element
     return {
       ...element,
-      // Legacy rig IDs remain valid on the wire; render them with the bundled procedural model.
-      actorModelId: 'lightweight-v1' as const,
+      // Retain legacy wire compatibility while using the current skeletal actor.
+      actorModelId: 'director-rig-v1' as const,
       bodyType: element.bodyType ?? 'standard' as const,
       heightM: element.heightM ?? 1.72,
       poseId: element.poseId ?? 'stand' as const,
@@ -633,20 +633,7 @@ export function normalizeDirectorProject(value: unknown, fallbackName = '未命�
   }
 }
 
-export const DIRECTOR_POSES: Array<{ id: DirectorPoseId; label: string }> = [
-  { id: 'stand', label: '自然站立' },
-  { id: 'walk', label: '迈步行走' },
-  { id: 'sit', label: '坐姿' },
-  { id: 'arms-crossed', label: '抱臂' },
-  { id: 'point', label: '指向' },
-  { id: 'kneel', label: '单膝跪地' },
-  { id: 'hands-on-hips', label: '双手叉腰' },
-  { id: 'wave', label: '挥手' },
-  { id: 'hands-up', label: '双手举起' },
-  { id: 'crouch', label: '蹲下' },
-  { id: 'lean', label: '前倾观察' },
-  { id: 'look-back', label: '回头' },
-]
+export const DIRECTOR_POSES = DIRECTOR_ACTOR_POSES
 
 export const DIRECTOR_ACTOR_MODEL_OPTIONS = DIRECTOR_ACTOR_MODELS
 export const DIRECTOR_BODY_TYPE_OPTIONS = DIRECTOR_BODY_PROFILES.map(({ id, label, defaultHeightM }) => ({ id, label, defaultHeightM }))

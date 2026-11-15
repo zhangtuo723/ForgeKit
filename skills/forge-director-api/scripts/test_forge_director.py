@@ -3,12 +3,14 @@
 from contextlib import redirect_stderr, redirect_stdout
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 import io
+import hashlib
 import json
 import os
 from pathlib import Path
 import tempfile
 import threading
 import unittest
+from urllib.parse import parse_qs, urlsplit
 from unittest.mock import patch
 
 import forge_director as cli
@@ -32,6 +34,14 @@ DIRECTOR_DOCUMENT = {
         "locked": False,
     }], "activeShotId": "shot-1", "updatedAt": 1,
 }
+MODEL_BYTES = b"glTF\x02\x00\x00\x00" + b"model-test-content"
+RESOURCES = {
+    "resourceSchemaVersion": 1, "resourceRevision": "resource-test-v1",
+    "actorRig": {"poseId": "stand", "bodyType": "standard"},
+    "bodyProfiles": [{"id": "standard"}], "poses": [{"id": "stand"}],
+    "asset": {"url": "/models/director/mannequin.glb", "bytes": len(MODEL_BYTES),
+              "sha256": hashlib.sha256(MODEL_BYTES).hexdigest()},
+}
 
 
 class Handler(BaseHTTPRequestHandler):
@@ -41,6 +51,14 @@ class Handler(BaseHTTPRequestHandler):
     def handle_request(self):
         body = self.rfile.read(int(self.headers.get("Content-Length", 0)))
         self.server.calls.append((self.command, self.path, dict(self.headers), body))
+        if self.path.startswith("/models/director/"):
+            self.send_response(307 if self.server.model_redirect else 200)
+            if self.server.model_redirect:
+                self.send_header("Location", self.server.model_redirect)
+            self.send_header("Content-Type", "model/gltf-binary")
+            self.end_headers()
+            self.wfile.write(self.server.model_bytes)
+            return
         if self.server.redirect:
             self.send_response(307)
             self.send_header("Location", self.server.redirect)
@@ -54,8 +72,9 @@ class Handler(BaseHTTPRequestHandler):
             return
         self.send_response(200)
         self.send_header("Content-Type", "application/json")
-        result = self.server.director_result or {"data": {"id": SCENE_ID, "projectId": RECORD_ID,
-            "name": "场景 01", "revision": 9, "document": DIRECTOR_DOCUMENT}}
+        result = ({"data": self.server.resources} if self.path.startswith("/api/workbench/agent/resources") else
+                  self.server.director_result or {"data": {"id": SCENE_ID, "projectId": RECORD_ID,
+                  "name": "场景 01", "revision": 9, "document": DIRECTOR_DOCUMENT}})
         content = json.dumps(result).encode()
         self.end_headers()
         self.wfile.write(content)
@@ -82,6 +101,9 @@ class CliTests(unittest.TestCase):
         self.server.redirect = None
         self.server.message = "failed"
         self.server.director_result = None
+        self.server.resources = json.loads(json.dumps(RESOURCES))
+        self.server.model_bytes = MODEL_BYTES
+        self.server.model_redirect = None
         self.directory = tempfile.TemporaryDirectory()
         self.addCleanup(self.directory.cleanup)
         self.folder = Path(self.directory.name)
@@ -228,6 +250,75 @@ class CliTests(unittest.TestCase):
         target = self.folder / "wrong.json"
         code, _, _ = self.run_cli("get", RECORD_ID, "--output", str(target))
         self.assertEqual(code, 1)
+        self.assertFalse(target.exists())
+
+    def test_resources_outside_project_with_variants_and_safe_output(self):
+        target = self.folder / "resources.json"
+        # Simulate calling the installed skill from an unrelated directory.
+        previous = Path.cwd()
+        try:
+            os.chdir(self.folder)
+            code, out, err = self.run_cli("resources", "--body-type", "slim", "--pose", "sit-read",
+                "--height", "1.7", "--color", "#336699", "--motion-phase", "0.25", "--output", str(target))
+        finally:
+            os.chdir(previous)
+        self.assertEqual(code, 0, err)
+        self.assertEqual(json.loads(target.read_text(encoding="utf-8")), self.server.resources)
+        method, path, headers, body = self.server.calls[-1]
+        parsed = urlsplit(path)
+        self.assertEqual((method, parsed.path, body), ("GET", "/api/workbench/agent/resources", b""))
+        self.assertEqual(parse_qs(parsed.query), {"bodyType": ["slim"], "poseId": ["sit-read"], "heightM": ["1.7"], "color": ["#336699"], "motionPhase": ["0.25"]})
+        self.assertEqual(headers["Authorization"], "Bearer " + WORKBENCH_KEY)
+        self.assertNotIn("Cookie", headers)
+        self.assertEqual(json.loads(out)["data"]["resourceRevision"], RESOURCES["resourceRevision"])
+        before = target.read_bytes()
+        self.assertEqual(self.run_cli("resources", "--output", str(target))[0], 1)
+        self.assertEqual(before, target.read_bytes())
+
+    def test_model_download_is_public_and_sha256_verified(self):
+        target = self.folder / "person.glb"
+        code, out, err = self.run_cli("model", "--output", str(target))
+        self.assertEqual(code, 0, err)
+        self.assertEqual(target.read_bytes(), MODEL_BYTES)
+        self.assertEqual(len(self.server.calls), 2)
+        self.assertEqual(self.server.calls[0][1], "/api/workbench/agent/resources")
+        self.assertEqual(self.server.calls[1][1], "/models/director/mannequin.glb")
+        self.assertNotIn("Authorization", self.server.calls[1][2])
+        self.assertNotIn(WORKBENCH_KEY, out + err)
+        self.server.model_bytes = MODEL_BYTES + b"modified"
+        invalid = self.folder / "invalid.glb"
+        self.assertEqual(self.run_cli("model", "--output", str(invalid))[0], 1)
+        self.assertFalse(invalid.exists())
+
+    def test_model_refuses_foreign_urls_and_redirects_without_leaking_key(self):
+        target = self.folder / "unsafe.glb"
+        for url in ("https://example.com/asset.glb", "/models/director/../secret.glb",
+                    "/models/director/%2e%2e/secret.glb", "/other/model.glb", "/models/director/model.glb?token=x"):
+            self.server.resources["asset"]["url"] = url
+            self.server.calls = []
+            code, out, err = self.run_cli("model", "--output", str(target))
+            self.assertEqual(code, 1)
+            self.assertEqual(len(self.server.calls), 1)
+            self.assertFalse(target.exists())
+            self.assertNotIn(WORKBENCH_KEY, out + err)
+        self.server.resources = json.loads(json.dumps(RESOURCES))
+        self.server.model_redirect = "https://example.com/collect"
+        self.server.calls = []
+        self.assertEqual(self.run_cli("model", "--output", str(target))[0], 1)
+        self.assertEqual(len(self.server.calls), 2)
+        self.assertNotIn("Authorization", self.server.calls[1][2])
+        self.assertFalse(target.exists())
+
+    def test_resources_missing_key_bad_response_and_invalid_phase_make_no_file(self):
+        target = self.folder / "bad.json"
+        with patch.dict(os.environ, {"FORGE_WORKBENCH_API_KEY": ""}):
+            self.assertEqual(self.run_cli("resources")[0], 1)
+        self.assertEqual(self.server.calls, [])
+        for phase in ("nan", "inf", "-1", "1000001"):
+            self.assertEqual(self.run_cli("resources", "--motion-phase", phase)[0], 1)
+        self.assertEqual(self.server.calls, [])
+        self.server.resources = {"resourceSchemaVersion": 999}
+        self.assertEqual(self.run_cli("resources", "--output", str(target))[0], 1)
         self.assertFalse(target.exists())
 
 

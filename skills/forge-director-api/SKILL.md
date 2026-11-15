@@ -1,6 +1,6 @@
 ---
 name: forge-director-api
-description: 通过个人工作台 Agent Token，按用户提供的已有项目 ID 读取和搭建 ForgeKit 3D 导演台场景，包括角色、白模、相机、关键帧和运动路径。用于导演台创作与连接排查；不管理工作台项目、账户或 Token，不操作 Studio 剧本和人物资产。
+description: 通过个人工作台 Agent Token 读取 ForgeKit 服务端人物模型、骨骼与姿态资源，并按已有项目 ID 搭建导演台场景、机位、运镜和人物路径。不管理项目、账户或 Token，不操作 Studio 剧本和人物资产。
 ---
 
 # ForgeKit 导演台 Agent 接入
@@ -12,12 +12,22 @@ description: 通过个人工作台 Agent Token，按用户提供的已有项目 
 - 用户先用邮箱注册并登录 3D 工作台，在 `/workbench/integrations` 创建自己的 Agent Token，并配置到调用进程环境的 `FORGE_WORKBENCH_API_KEY`。完整 Token 仅显示一次，不能通过 API 找回。
 - 本 skill 只读取 `FORGE_WORKBENCH_API_KEY`，不读取或回退到 Studio 的密钥。工作台 Token 不能访问 Studio 剧本、人物或图片；Studio Token 也不能代替工作台 Token。
 - 地址固定为 `https://forgekit.cn/api/workbench/agent`，已写在脚本中，无需地址环境变量。Bearer 请求不需要登录 Cookie、邮箱、密码或用户 ID。只读 Token 只能 GET，读写 Token 可 PATCH，服务端始终检查 Token 与项目属于同一账号。
-- 用户从导演台顶部复制已有项目 ID。Agent 只能读取和保存该场景，不能列出、新建、重命名、归档或删除项目，也不代替用户注册、登录或创建 Token。没有明确项目 ID 时请用户提供，不搜索、猜测或创建替代项目。
+- 用户从导演台顶部复制已有项目 ID。场景操作只能读取和保存该项目，不能列出、新建、重命名、归档或删除项目，也不代替用户注册、登录或创建 Token。场景任务没有项目 ID 时请用户提供；共享资源读取不需要项目 ID。
 - 脚本拒绝重定向，不读取 `.env.local` 或服务端凭证，不接受命令行密钥。不要把 Token 写入文件、命令字面量、日志或回复，不输出整个环境。
 
 ## 读取、搭建和保存
 
-开始搭建角色、白模、机位、关键帧或人物路径前，阅读 [场景字段与坐标说明](references/director.md)。先读取当前场景，不调用 Studio 统计或项目列表来探测连接。
+开始搭建角色、机位、关键帧或人物路径前，阅读 [场景字段与坐标说明](references/director.md)。人物预览及姿态设计使用 [服务端模型资源说明](references/resources.md)：从资源接口获取当前 GLB、骨骼、姿态与体型定义，不读取 ForgeKit 仓库源码，不在 skill 中内置模型副本。
+
+```bash
+python scripts/forge_director.py resources --output director-resources.json
+python scripts/forge_director.py resources --pose sit-talk --body-type standard --height 1.72 --output seated-actor.json
+python scripts/forge_director.py model --output director-actor.glb
+```
+
+`resources` 为只读 `GET /resources`；`model` 根据该接口的同站模型地址下载 GLB 并校验大小和 SHA-256。两者都无需项目 ID，读权限 Token 即可。资源接口尚未部署或返回不支持的资源版本时明确报告，不回退读取仓库或假装已经预览。
+
+修改场景前先读取当前场景，不调用 Studio 统计或项目列表来探测连接。
 
 ```bash
 python scripts/forge_director.py get PROJECT_ID --output scene.json
@@ -41,4 +51,4 @@ python scripts/forge_director.py save PROJECT_ID --revision N --file scene-edite
 - 400 / 413 / 415：根据场景说明修正字段、引用、数值、文档大小或请求格式。
 - 超时或 5xx：写入结果可能不明确，先重新读取核对，不盲目重试旧请求。
 
-保存成功后核对返回 document 与新 revision，再报告项目 ID、实际搭建内容和版本。仅生成草稿时明确尚未保存。PNG 构图和 WebM 当前通过网页浏览器渲染下载，不通过此接口导出。
+保存成功后核对返回 document 与新 revision，再报告项目 ID、实际搭建内容和版本。仅生成草稿时明确尚未保存。资源接口返回模型和渲染定义；PNG / WebM 仍需浏览器或可用的 3D 渲染环境生成，不由场景 API 直接导出。

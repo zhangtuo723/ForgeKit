@@ -18,7 +18,7 @@ export interface DirectorBodyProfile {
 }
 
 export const DIRECTOR_ACTOR_MODELS: Array<{ id: DirectorActorModelId; label: string; description: string }> = [
-  { id: 'lightweight-v1', label: '轻量白模', description: '可调整姿态和体型，适合走位与镜头预演' },
+  { id: 'director-rig-v1', label: 'UE 骨骼人物', description: '真实蒙皮骨架，支持自然站坐、交谈与阅读姿态' },
 ]
 
 export const DIRECTOR_BODY_PROFILES: DirectorBodyProfile[] = [

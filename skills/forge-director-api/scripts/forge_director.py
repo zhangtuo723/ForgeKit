@@ -2,6 +2,7 @@
 """Operate only an existing ForgeKit director scene. Python 3.10+, standard library."""
 
 import argparse
+import hashlib
 import http.client
 import json
 import math
@@ -9,12 +10,14 @@ import os
 from pathlib import Path
 import sys
 from urllib import error, request
+from urllib.parse import urlencode, urljoin, urlsplit
 from uuid import UUID
 
 
 API_BASE_URL = "https://forgekit.cn/api/workbench/agent"
 KEY_ENV = "FORGE_WORKBENCH_API_KEY"
 BODY_LIMIT = 2 * 1024 * 1024
+MODEL_LIMIT = 20 * 1024 * 1024
 
 
 class CliError(Exception):
@@ -50,6 +53,13 @@ class DirectorClient:
         if method not in ("GET", "PATCH"):
             raise CliError("仅支持读取或保存已有项目的场景。")
         project_id = identifier(project_id)
+        return self._request(method, f"/projects/{project_id}/scene", payload)
+
+    def resources(self, options=None):
+        query = urlencode(options or {})
+        return self._request("GET", "/resources" + ("?" + query if query else ""))
+
+    def _request(self, method, path, payload=None):
         headers = {"Authorization": f"Bearer {self.token}", "Accept": "application/json"}
         data = None
         if payload is not None:
@@ -60,7 +70,7 @@ class DirectorClient:
             if len(data) > BODY_LIMIT:
                 raise CliError("JSON 请求超过 2 MiB。")
             headers["Content-Type"] = "application/json"
-        req = request.Request(f"{API_BASE_URL}/projects/{project_id}/scene", data=data, headers=headers, method=method)
+        req = request.Request(f"{API_BASE_URL}{path}", data=data, headers=headers, method=method)
         try:
             with self.opener.open(req, timeout=self.timeout) as response:
                 content_type = response.headers.get_content_type()
@@ -87,6 +97,39 @@ class DirectorClient:
         except (ValueError, UnicodeError) as exc:
             raise CliError("服务返回的 JSON 无法解析。") from exc
 
+    def model(self, resources):
+        asset = resources.get("asset", {})
+        location = asset.get("url")
+        digest, expected_size = asset.get("sha256"), asset.get("bytes")
+        if (not isinstance(location, str) or not isinstance(digest, str)
+                or len(digest) != 64 or any(char not in "0123456789abcdef" for char in digest)
+                or not isinstance(expected_size, int) or isinstance(expected_size, bool)
+                or not 1 <= expected_size <= MODEL_LIMIT):
+            raise CliError("资源接口没有返回有效的模型地址、大小及 SHA-256。")
+        base = urlsplit(API_BASE_URL)
+        url = urljoin(f"{base.scheme}://{base.netloc}/", location)
+        target = urlsplit(url)
+        if (target.scheme != base.scheme or target.netloc != base.netloc
+                or target.username or target.password or target.query or target.fragment
+                or not target.path.startswith("/models/director/") or not target.path.endswith(".glb")
+                or "%" in target.path or ".." in target.path.split("/")):
+            raise CliError("模型地址必须位于固定服务的 /models/director/ 下。")
+        # Model assets are public: never send a Bearer header outside the Agent API.
+        req = request.Request(url, headers={"Accept": "model/gltf-binary, application/octet-stream"})
+        try:
+            with self.opener.open(req, timeout=self.timeout) as response:
+                content = response.read(MODEL_LIMIT + 1)
+        except error.HTTPError as exc:
+            with exc:
+                raise CliError("模型下载失败；重定向不会继续跟随。", exc.code) from exc
+        except (error.URLError, OSError, http.client.HTTPException) as exc:
+            raise CliError("模型下载失败或超时。") from exc
+        if (len(content) != expected_size or len(content) > MODEL_LIMIT
+                or content[:8] != b"glTF\x02\x00\x00\x00"
+                or hashlib.sha256(content).hexdigest() != digest):
+            raise CliError("模型大小、格式或 SHA-256 校验不通过，未保存文件。")
+        return content, url
+
 
 def identifier(value):
     try:
@@ -107,6 +150,29 @@ def positive_timeout(value):
     if not math.isfinite(number) or number <= 0:
         raise argparse.ArgumentTypeError("超时必须为有限的正数。")
     return number
+
+
+def actor_height(value):
+    number = positive_timeout(value)
+    if not .1 <= number <= 10:
+        raise argparse.ArgumentTypeError("身高须在 0.1 到 10 米之间。")
+    return number
+
+
+def actor_color(value):
+    if len(value) != 7 or value[0] != "#" or any(char not in "0123456789abcdefABCDEF" for char in value[1:]):
+        raise argparse.ArgumentTypeError("颜色须为六位十六进制颜色。")
+    return value
+
+
+def resource_data(result):
+    data = result.get("data") if isinstance(result, dict) else None
+    if (not isinstance(data, dict) or data.get("resourceSchemaVersion") != 1
+            or not isinstance(data.get("resourceRevision"), str) or not data["resourceRevision"]
+            or not isinstance(data.get("actorRig"), dict) or not isinstance(data.get("asset"), dict)
+            or not isinstance(data.get("bodyProfiles"), list) or not isinstance(data.get("poses"), list)):
+        raise CliError("资源接口响应格式不支持，请检查接口是否已部署及 skill 版本。")
+    return data
 
 
 def director_document(path):
@@ -157,11 +223,42 @@ def build_parser():
     save.add_argument("id", type=identifier)
     save.add_argument("--revision", type=positive_int, required=True)
     save.add_argument("--file", required=True, help="原始场景 document JSON 文件；- 表示 stdin")
+    resources = actions.add_parser("resources", help="读取服务端人物骨架、姿态、体型和几何定义，无需项目 ID")
+    resources.add_argument("--body-type", choices=("standard", "heavy", "slim", "short", "tall"))
+    resources.add_argument("--pose", help="姿态 ID；可先读取默认资源的 poses 目录")
+    resources.add_argument("--height", type=actor_height, help="人物身高（米）")
+    resources.add_argument("--color", type=actor_color)
+    resources.add_argument("--motion-phase", type=float, help="步态周期位置；非负有限数，由服务端校验")
+    resources.add_argument("--output", help="将资源 data 写入新的 UTF-8 JSON 文件")
+    model = actions.add_parser("model", help="按资源接口的地址下载当前 GLB，校验 SHA-256，无需项目 ID")
+    model.add_argument("--output", required=True, help="新的 .glb 输出文件，不覆盖已有文件")
     return parser
 
 
 def execute(args):
     client = DirectorClient(args.timeout)
+    if args.action in ("resources", "model"):
+        options = {}
+        if args.action == "resources":
+            for flag, field in (("body_type", "bodyType"), ("pose", "poseId"), ("height", "heightM"),
+                                ("color", "color"), ("motion_phase", "motionPhase")):
+                value = getattr(args, flag)
+                if value is not None:
+                    options[field] = value
+            if "motionPhase" in options and (not math.isfinite(options["motionPhase"]) or not 0 <= options["motionPhase"] <= 1000000):
+                raise CliError("motionPhase 须为 0 到 1000000 的有限数。")
+        result = client.resources(options)
+        data = resource_data(result)
+        if args.action == "model":
+            content, url = client.model(data)
+            saved = save_file(args.output, content)
+            saved["data"].update({"url": url, "sha256": data["asset"]["sha256"], "resourceRevision": data["resourceRevision"]})
+            return saved
+        if args.output:
+            saved = save_file(args.output, json.dumps(data, ensure_ascii=False, indent=2, allow_nan=False).encode("utf-8"))
+            saved["data"].update({"resourceRevision": data["resourceRevision"], "resourceSchemaVersion": data["resourceSchemaVersion"]})
+            return saved
+        return result
     if args.action == "save":
         return client.scene("PATCH", args.id, {"revision": args.revision, "document": director_document(args.file)})
     result = client.scene("GET", args.id)

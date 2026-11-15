@@ -61,13 +61,13 @@ python scripts/forge_director.py save PROJECT_ID --revision N --file scene-edite
   "visible": true,
   "locked": false,
   "poseId": "stand",
-  "actorModelId": "lightweight-v1",
+  "actorModelId": "director-rig-v1",
   "bodyType": "standard",
   "heightM": 1.72
 }
 ```
 
-角色姿态 `poseId`：`stand`, `walk`, `sit`, `arms-crossed`, `point`, `kneel`, `hands-on-hips`, `wave`, `hands-up`, `crouch`, `lean`, `look-back`。体型 `bodyType`：`standard`, `heavy`, `slim`, `short`, `tall`。当前网页使用程序化 `lightweight-v1` 白模，无需模型 URL。
+角色姿态 `poseId`：`stand`, `walk`, `sit`, `arms-crossed`, `point`, `kneel`, `hands-on-hips`, `wave`, `hands-up`, `crouch`, `lean`, `look-back`, `stand-talk`, `read`, `sit-talk`, `sit-read`。体型 `bodyType`：`standard`, `heavy`, `slim`, `short`, `tall`。当前网页使用 `director-rig-v1` 骨骼人物，旧 `lightweight-v1` 场景继续兼容。模型、骨骼、姿态及体型以 [服务端资源接口](resources.md) 为准；不依赖当前工作目录中的网站源码。
 
 `crowd` 可额外指定正整数 `rows`, `columns` 和正数 `spacing`；每组最多 200 人。只有 `actor` 能作为人物运动轨迹或相机跟随的目标。
 

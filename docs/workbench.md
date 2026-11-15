@@ -16,7 +16,7 @@
 
 - 素材库：演员、群众阵列、基础几何、墙体、地面、楼梯、门窗、桌椅等程序化白模，支持按名称搜索和分类选择。
 - 场景布置：位置、旋转、缩放或尺寸调整，三轴控制器、复制、隐藏、锁定、删除，撤销与重做，以及背景、地面和网格设置。
-- 角色：12 种姿态、5 种体型、身高调整；可绘制和编辑 XYZ 运动路径，设置行走或跑步、时间范围及路径插值。
+- 角色：UE 蒙皮骨骼人物，16 种姿态、5 种体型和身高调整，包括站立/坐姿交谈与阅读、抱臂、指向、跪姿及蹲姿；可绘制和编辑 XYZ 运动路径，设置行走或跑步、时间范围及路径插值。
 - 机位与预演：从导演视角新增机位，调整位置、注视目标、FOV、ROLL 和画幅，使用自由机位、注视人物或跟随人物约束；24 fps 时间线支持机位关键帧、逐帧查看和播放暂停。
 - 本地导出：下载当前构图 PNG，或逐帧编码当前镜头为 WebM。视频导出需要浏览器支持 WebCodecs 和 VP8 / VP9 编码器，单次镜头最长 60 秒，可取消导出；结果直接下载到本机，不经过 Electron IPC 或媒体上传接口。
 
@@ -24,7 +24,7 @@
 
 未保存内容同时写入按账户、项目和场景区分的浏览器本地草稿。重新打开时，如果服务器版本未变化，会恢复该草稿；若服务器已更新，则先提供本地 JSON 备份下载和「使用服务器版本」选项。已认领项目首次打开时，可迁移当前浏览器对应的旧游客本地草稿。保存错误或版本冲突会显示提示，并提供工程备份下载，避免直接覆盖服务器内容。浏览器本地存储不可用时，数据库保存仍可继续。
 
-编辑器使用按需 WebGL 渲染，开始播放、操控相机或导出时更新画面；无法创建 WebGL 场景时显示可返回列表的提示。角色由本地 Three.js 几何体生成，没有运行时外部模型请求。参考仓库中的 GLB 使用独立的非 MIT 资源许可，本项目未打包该模型；详见 [角色资源说明](third-party/director-model-notes.md)。
+编辑器使用按需 WebGL 渲染，开始播放、操控相机或导出时更新画面；无法创建 WebGL 场景时显示可返回列表的提示。人物从本站加载用户提供的 UE GLB，独立克隆骨架和材质，并按真实蒙皮顶点校正身高及落地。旧轻量白模场景继续兼容；截图与视频会等待模型加载。模型的独立资源许可和来源见 [角色资源说明](third-party/director-model-notes.md)。
 
 ## 数据存储
 
@@ -72,6 +72,7 @@
 
 | 方法 | 地址 | 能力 |
 | --- | --- | --- |
+| GET | `/api/workbench/agent/resources` | 获取共享 GLB 地址、哈希、骨骼、体型、姿态和基础几何定义，无需项目 ID；支持 `bodyType` / `poseId` / `heightM` / `color` / `motionPhase` |
 | GET | `/api/workbench/agent/projects/:id/scene` | 读取指定项目中已有的导演场景，返回 `{data: scene}` |
 | PATCH | `/api/workbench/agent/projects/:id/scene` | 提交 `{revision, document}`，搭建或修改角色、白模、机位、关键帧和人物路径 |
 
@@ -79,7 +80,7 @@
 
 打开的页面每 2 秒检查场景版本。未变化时返回 304，并且数据库不读取场景 JSON；已有待处理远端版本也不会被重复下载。页面没有未保存修改时会同步远端场景；本地正在编辑、拖拽、控制相机、保存或导出时保留本地内容，并提示有远端更新。版本冲突不会自动提升版本重发旧文档，可以下载本地备份后再加载服务器版本。
 
-仓库中的 [forge-director-api skill](../skills/forge-director-api/SKILL.md) 和独立的 `scripts/forge_director.py` 支持 `get PROJECT_ID` / `save PROJECT_ID --revision N --file scene.json`；用法和场景字段见 [导演台调用参考](../skills/forge-director-api/references/director.md)。导演台使用 `FORGE_WORKBENCH_API_KEY`；[forge-studio-api](../skills/forge-studio-api/SKILL.md) 只处理剧本业务并使用 `FORGE_API_KEY`。两套 skill、脚本和认证环境变量独立，不会回退读取另一套 Token。导演台脚本不提供项目管理命令。线上固定调用地址已于 2026-11-14 随 release `20261114-0a6a8ee1d109` 部署并验证。
+仓库中的 [forge-director-api skill](../skills/forge-director-api/SKILL.md) 和独立的 `scripts/forge_director.py` 支持 `get PROJECT_ID` / `save PROJECT_ID --revision N --file scene.json`，以及不依赖仓库或项目 ID 的 `resources --output resources.json` / `model --output mannequin.glb`。模型下载按资源接口返回的同站 URL 获取，并验证大小和 SHA-256；详见 [资源调用参考](../skills/forge-director-api/references/resources.md)。导演台使用 `FORGE_WORKBENCH_API_KEY`；[forge-studio-api](../skills/forge-studio-api/SKILL.md) 只处理剧本业务并使用 `FORGE_API_KEY`。两套 skill、脚本和认证环境变量独立，不会回退读取另一套 Token。导演台脚本不提供项目管理命令。
 
 ## 参考实现
 

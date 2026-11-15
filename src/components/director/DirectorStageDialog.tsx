@@ -50,8 +50,8 @@ import {
   validateDirectorProject,
   vec3,
 } from '../../lib/director/director-model'
-import { directorBodyProfile } from '../../lib/director/actor-model'
-import { directorLightweightFootOffset, type DirectorMannequinPose } from '../../lib/director/actor-foot-anchor'
+import { RiggedActorModel } from './RiggedActorModel'
+import { DIRECTOR_STAGE_LIGHTS } from '../../lib/director/director-lighting'
 import { DirectorPrimitive } from './DirectorPrimitive'
 import { DirectorAssetLibrary } from './DirectorAssetLibrary'
 import { registerEditFlusher } from '../../lib/director/pending-edits'
@@ -111,174 +111,9 @@ function createTimelineTicks(durationSec: number): Array<{ seconds: number; labe
   }))
 }
 
-const POSE_ROTATIONS: Record<DirectorPoseId, DirectorMannequinPose> = {
-  stand: { leftArm: [0, 0, -0.08], rightArm: [0, 0, 0.08] },
-  walk: { leftArm: [0.5, 0, -0.08], rightArm: [-0.5, 0, 0.08], leftLeg: [-0.42, 0, 0], rightLeg: [0.42, 0, 0] },
-  sit: { leftLeg: [-1.4, 0, 0], rightLeg: [-1.4, 0, 0], leftKnee: [1.35, 0, 0], rightKnee: [1.35, 0, 0] },
-  'arms-crossed': { leftArm: [0.1, -0.35, -1.2], rightArm: [0.1, 0.35, 1.2], leftForearm: [-1.45, 0, 0], rightForearm: [-1.45, 0, 0] },
-  point: { leftArm: [0, 0, -1.45], rightArm: [0, 0, 0.12] },
-  // Lower the pelvis, keep the left foot planted in front and place the right
-  // knee on the floor with its shin trailing behind. Foot counter-rotations
-  // keep both shoes readable instead of inheriting the shin angle.
-  kneel: {
-    leftLeg: [-1, 0, 0],
-    leftKnee: [1.9, 0, 0],
-    leftFoot: [-0.9, 0, 0],
-    rightLeg: [-0.3, 0, 0],
-    rightKnee: [1.75, 0, 0],
-    rightFoot: [-1.45, 0, 0],
-  },
-  'hands-on-hips': {
-    leftArm: [0.2, -0.25, -0.95], rightArm: [0.2, 0.25, 0.95],
-    leftForearm: [-1.35, 0, -0.2], rightForearm: [-1.35, 0, 0.2],
-  },
-  wave: { rightArm: [0, 0, 2.5], rightForearm: [-1.25, 0, 0.25], leftArm: [0, 0, -0.08] },
-  'hands-up': { leftArm: [0, 0, 2.7], rightArm: [0, 0, -2.7], leftForearm: [0.15, 0, 0], rightForearm: [0.15, 0, 0] },
-  crouch: {
-    leftLeg: [-0.92, 0, 0.12], rightLeg: [-0.92, 0, -0.12],
-    leftKnee: [1.65, 0, 0], rightKnee: [1.65, 0, 0],
-  },
-  lean: { leftArm: [0.18, 0, -0.18], rightArm: [0.18, 0, 0.18], leftLeg: [0.12, 0, 0], rightLeg: [-0.12, 0, 0] },
-  'look-back': { leftArm: [0.1, 0, -0.08], rightArm: [-0.15, 0, 0.08], leftLeg: [-0.1, 0, 0], rightLeg: [0.1, 0, 0] },
-}
-
-function Limb({
-  length,
-  radius,
-  color,
-  rotation = [0, 0, 0],
-  children,
-}: {
-  length: number
-  radius: number
-  color: string
-  rotation?: [number, number, number]
-  children?: React.ReactNode
-}) {
-  return (
-    <group rotation={rotation}>
-      <mesh position={[0, -length / 2, 0]} castShadow>
-        <capsuleGeometry args={[radius, Math.max(0.01, length - radius * 2), 6, 10]} />
-        <meshStandardMaterial color={color} roughness={0.72} />
-      </mesh>
-      <group position={[0, -length, 0]}>{children}</group>
-    </group>
-  )
-}
-
-function Foot({ rotation = [0, 0, 0] }: { rotation?: [number, number, number] }) {
-  return (
-    <group rotation={rotation}>
-      <mesh position={[0, 0.035, 0.085]} castShadow receiveShadow>
-        <boxGeometry args={[0.14, 0.07, 0.29]} />
-        <meshStandardMaterial color="#171c27" roughness={0.78} />
-      </mesh>
-      <mesh position={[0, 0.036, 0.235]} castShadow receiveShadow>
-        <sphereGeometry args={[0.07, 12, 8]} />
-        <meshStandardMaterial color="#242b39" roughness={0.75} />
-      </mesh>
-    </group>
-  )
-}
-
-function FaceMarkers() {
-  return (
-    <group position={[0, 1.58, 0.118]}>
-      <mesh position={[-0.058, 0.025, 0]}>
-        <torusGeometry args={[0.045, 0.008, 6, 18]} />
-        <meshStandardMaterial color="#24242a" roughness={0.55} />
-      </mesh>
-      <mesh position={[0.058, 0.025, 0]}>
-        <torusGeometry args={[0.045, 0.008, 6, 18]} />
-        <meshStandardMaterial color="#24242a" roughness={0.55} />
-      </mesh>
-      <mesh position={[0, 0.025, 0]}>
-        <boxGeometry args={[0.035, 0.009, 0.012]} />
-        <meshStandardMaterial color="#24242a" roughness={0.55} />
-      </mesh>
-      <mesh position={[0, -0.066, 0.014]} rotation={[0, 0, Math.PI / 2]}>
-        <capsuleGeometry args={[0.008, 0.055, 4, 10]} />
-        <meshStandardMaterial color="#8e3f43" roughness={0.7} />
-      </mesh>
-    </group>
-  )
-}
-
-function Mannequin({
-  color,
-  poseId = 'stand',
-  height = 1.72,
-  motionPhase,
-  bodyType = 'standard',
-  modelId = 'lightweight-v1',
-}: {
-  color: string
-  poseId?: DirectorPoseId
-  height?: number
-  motionPhase?: number
-  bodyType?: DirectorBodyType
-  modelId?: DirectorActorModelId
-}) {
-  const profile = directorBodyProfile(bodyType)
-  const lightweight = modelId === 'lightweight-v1'
-  const basePose = POSE_ROTATIONS[poseId]
-  const swing = motionPhase === undefined ? 0.48 : Math.sin(motionPhase * Math.PI * 2) * 0.58
-  const pose: DirectorMannequinPose = poseId === 'walk' ? {
-    ...basePose,
-    leftArm: [-swing, 0, -0.08],
-    rightArm: [swing, 0, 0.08],
-    leftLeg: [swing * 0.82, 0, 0],
-    rightLeg: [-swing * 0.82, 0, 0],
-  } : basePose
-  const unit = height / profile.defaultHeightM
-  const legLength = profile.legLength
-  // Keep the actor root stable while the gait cycles; per-frame grounding
-  // would move the whole body up and down and read as path jitter.
-  const groundingPose = poseId === 'walk' ? basePose : pose
-  const footOffset = directorLightweightFootOffset(groundingPose, legLength)
-  return (
-    <group scale={unit} position={[0, footOffset, 0]} rotation={poseId === 'lean' ? [-0.22, 0, 0] : poseId === 'look-back' ? [0, 0.42, 0] : [0, 0, 0]}>
-      <mesh position={[0, 1.58, 0]} scale={[profile.head, profile.head, profile.head]} castShadow>
-        <sphereGeometry args={[0.13, 18, 12]} />
-        <meshStandardMaterial color="#d8b5a0" roughness={0.82} />
-      </mesh>
-      {!lightweight && <group scale={[profile.head, profile.head, profile.head]} position={[0, 1.58 * (1 - profile.head), 0]}><FaceMarkers /></group>}
-      <mesh position={[0, 1.12, 0]} scale={[profile.torsoWidth, profile.torsoLength, profile.torsoDepth]} castShadow>
-        <capsuleGeometry args={[0.18, 0.46, 8, 12]} />
-        <meshStandardMaterial color={color} roughness={0.7} />
-      </mesh>
-      {!lightweight && profile.belly > 0 && <mesh position={[0, 1.03, 0.105]} scale={[0.28 * profile.torsoWidth, 0.3, 0.24 * profile.torsoDepth]} castShadow><sphereGeometry args={[1, 16, 10]} /><meshStandardMaterial color={color} roughness={0.72} /></mesh>}
-      <group position={[-0.23 * profile.shoulder, 1.32, 0]}>
-        <Limb length={0.42 * profile.armLength} radius={0.055 * profile.armThickness} color={color} rotation={pose.leftArm}>
-          <Limb length={0.38 * profile.armLength} radius={0.048 * profile.armThickness} color="#d8b5a0" rotation={pose.leftForearm} />
-        </Limb>
-      </group>
-      <group position={[0.23 * profile.shoulder, 1.32, 0]}>
-        <Limb length={0.42 * profile.armLength} radius={0.055 * profile.armThickness} color={color} rotation={pose.rightArm}>
-          <Limb length={0.38 * profile.armLength} radius={0.048 * profile.armThickness} color="#d8b5a0" rotation={pose.rightForearm} />
-        </Limb>
-      </group>
-      <group position={[-0.11 * profile.hipWidth, 0.84, 0]}>
-        <Limb length={0.46 * legLength} radius={0.075 * profile.legThickness} color="#303744" rotation={pose.leftLeg}>
-          <Limb length={0.45 * legLength} radius={0.065 * profile.legThickness} color="#303744" rotation={pose.leftKnee}>
-            <Foot rotation={pose.leftFoot} />
-          </Limb>
-        </Limb>
-      </group>
-      <group position={[0.11 * profile.hipWidth, 0.84, 0]}>
-        <Limb length={0.46 * legLength} radius={0.075 * profile.legThickness} color="#303744" rotation={pose.rightLeg}>
-          <Limb length={0.45 * legLength} radius={0.065 * profile.legThickness} color="#303744" rotation={pose.rightKnee}>
-            <Foot rotation={pose.rightFoot} />
-          </Limb>
-        </Limb>
-      </group>
-    </group>
-  )
-}
-
 function ElementVisual({ element, motionPhase }: { element: DirectorElement; motionPhase?: number }) {
   if (element.kind === 'actor') {
-    return <Mannequin color={element.color} height={element.heightM} poseId={element.poseId} motionPhase={motionPhase} bodyType={element.bodyType} modelId="lightweight-v1" />
+    return <RiggedActorModel color={element.color} heightM={element.heightM} poseId={element.poseId} motionPhase={motionPhase} bodyType={element.bodyType} />
   }
   if (element.kind === 'crowd') {
     const rows = element.rows ?? 2
@@ -288,7 +123,7 @@ function ElementVisual({ element, motionPhase }: { element: DirectorElement; mot
       <group>
         {Array.from({ length: rows * columns }, (_, index) => (
           <group key={index} position={[(index % columns) * spacing, 0, Math.floor(index / columns) * spacing]}>
-            <Mannequin color={element.color} height={element.heightM} poseId={element.poseId} bodyType={element.bodyType} modelId="lightweight-v1" />
+            <RiggedActorModel color={element.color} heightM={element.heightM} poseId={element.poseId} bodyType={element.bodyType} />
           </group>
         ))}
       </group>
@@ -1596,9 +1431,9 @@ export function DirectorStageDialog({ project, onChange, onClose, onCapture, onE
             }}
           >
             <color attach="background" args={[draft.backgroundColor]} />
-            <ambientLight intensity={1.25} />
-            <directionalLight position={[6, 10, 8]} intensity={2.1} castShadow shadow-mapSize={[2048, 2048]} />
-            <hemisphereLight args={['#9eb8ff', '#33291f', 0.8]} />
+            <ambientLight color={DIRECTOR_STAGE_LIGHTS.ambient.color} intensity={DIRECTOR_STAGE_LIGHTS.ambient.intensity} />
+            <directionalLight color={DIRECTOR_STAGE_LIGHTS.directional.color} position={DIRECTOR_STAGE_LIGHTS.directional.position} intensity={DIRECTOR_STAGE_LIGHTS.directional.intensity} castShadow shadow-mapSize={DIRECTOR_STAGE_LIGHTS.directional.shadow.mapSize} shadow-normalBias={DIRECTOR_STAGE_LIGHTS.directional.shadow.normalBias} shadow-bias={DIRECTOR_STAGE_LIGHTS.directional.shadow.bias} />
+            <hemisphereLight args={[DIRECTOR_STAGE_LIGHTS.hemisphere.sky, DIRECTOR_STAGE_LIGHTS.hemisphere.ground, DIRECTOR_STAGE_LIGHTS.hemisphere.intensity]} />
             {draft.showGround && (
               <mesh receiveShadow rotation={[-Math.PI / 2, 0, 0]} position={[0, -0.01, 0]}>
                 <planeGeometry args={[80, 80]} />
@@ -1740,7 +1575,7 @@ export function DirectorStageDialog({ project, onChange, onClose, onCapture, onE
                   <p className="text-[12px] font-medium text-white/55">角色外观与动作</p>
                   {selected.kind === 'actor' && (
                     <label className="block space-y-1.5 text-[12px] text-white/45">角色模型
-                      <select disabled={selected.locked} value={selected.actorModelId ?? 'lightweight-v1'} onChange={(event) => updateElement({ ...selected, actorModelId: event.target.value as DirectorActorModelId })} className="w-full rounded-lg border border-white/10 bg-[#24242a] px-3 py-2 text-[11px] text-white/70 outline-none disabled:opacity-40">
+                      <select disabled={selected.locked} value={selected.actorModelId ?? 'director-rig-v1'} onChange={(event) => updateElement({ ...selected, actorModelId: event.target.value as DirectorActorModelId })} className="w-full rounded-lg border border-white/10 bg-[#24242a] px-3 py-2 text-[11px] text-white/70 outline-none disabled:opacity-40">
                         {DIRECTOR_ACTOR_MODEL_OPTIONS.map((model) => <option key={model.id} value={model.id}>{model.label}</option>)}
                       </select>
                     </label>

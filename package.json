@@ -13,6 +13,7 @@
     "test:api": "node scripts/test-api.mjs",
     "test:studio": "node scripts/test-studio-api.mjs",
     "test:workbench": "node scripts/test-workbench-api.mjs",
+    "test:director-resources": "node scripts/test-director-resources.mjs",
     "db:check": "node scripts/check-db.mjs",
     "db:workbench": "node scripts/setup-workbench-db.mjs",
     "cos:check": "node scripts/check-cos.mjs",

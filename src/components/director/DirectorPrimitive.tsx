@@ -1,27 +1,29 @@
 "use client";
 
-import { useMemo } from 'react'
+import { useCallback, useMemo } from 'react'
 import * as THREE from 'three'
 import type { DirectorElement } from '../../lib/director/director.types'
 import { getDirectorFixtureParts, type DirectorPrimitivePart } from '../../lib/director/director-primitive-parts'
+import { getDirectorPrimitiveGeometry, type DirectorPrimitiveMeshGeometry } from '../../lib/director/director-primitive-geometry'
 
-const rampGeometry = new THREE.BufferGeometry()
-rampGeometry.setAttribute('position', new THREE.Float32BufferAttribute([
-  -0.5, 0, -0.5,
-  0.5, 0, -0.5,
-  -0.5, 0, 0.5,
-  0.5, 0, 0.5,
-  -0.5, 1, 0.5,
-  0.5, 1, 0.5,
-], 3))
-rampGeometry.setIndex([
-  0, 2, 3, 0, 3, 1,
-  0, 1, 5, 0, 5, 4,
-  2, 4, 5, 2, 5, 3,
-  0, 4, 2,
-  1, 3, 5,
-])
-rampGeometry.computeVertexNormals()
+function BufferGeometry({ descriptor }: { descriptor: Extract<DirectorPrimitiveMeshGeometry, { type: 'buffer' }> }) {
+  const initialize = useCallback((geometry: THREE.BufferGeometry) => {
+    geometry.setAttribute('position', new THREE.Float32BufferAttribute(descriptor.positions, 3))
+    geometry.setIndex(descriptor.indices)
+    geometry.computeVertexNormals()
+  }, [descriptor])
+  // Each mesh owns its geometry, so R3F disposal cannot invalidate another ramp.
+  return <bufferGeometry onUpdate={initialize} />
+}
+
+function PrimitiveGeometry({ descriptor }: { descriptor: DirectorPrimitiveMeshGeometry }) {
+  if (descriptor.type === 'box') return <boxGeometry args={descriptor.args} />
+  if (descriptor.type === 'sphere') return <sphereGeometry args={descriptor.args} />
+  if (descriptor.type === 'cylinder') return <cylinderGeometry args={descriptor.args} />
+  if (descriptor.type === 'cone') return <coneGeometry args={descriptor.args} />
+  if (descriptor.type === 'capsule') return <capsuleGeometry args={descriptor.args} />
+  return <BufferGeometry descriptor={descriptor} />
+}
 
 function Fixture({ element, parts }: { element: DirectorElement; parts: readonly DirectorPrimitivePart[] }) {
   const colors = useMemo(() => ({
@@ -46,40 +48,16 @@ function Fixture({ element, parts }: { element: DirectorElement; parts: readonly
 export function DirectorPrimitive({ element }: { element: DirectorElement }) {
   const parts = getDirectorFixtureParts(element.kind)
   if (parts) return <Fixture element={element} parts={parts} />
-  if (element.kind === 'box' || element.kind === 'wall' || element.kind === 'floor' || element.kind === 'platform') {
-    return <mesh castShadow receiveShadow position={[0, 0.5, 0]}><boxGeometry args={[1, 1, 1]} /><meshStandardMaterial color={element.color} roughness={0.75} /></mesh>
-  }
-  if (element.kind === 'sphere') {
-    return <mesh castShadow receiveShadow position={[0, 0.5, 0]}><sphereGeometry args={[0.5, 24, 16]} /><meshStandardMaterial color={element.color} roughness={0.75} /></mesh>
-  }
-  if (element.kind === 'cylinder') {
-    return <mesh castShadow receiveShadow position={[0, 0.5, 0]}><cylinderGeometry args={[0.5, 0.5, 1, 24]} /><meshStandardMaterial color={element.color} roughness={0.75} /></mesh>
-  }
-  if (element.kind === 'cone') {
-    return <mesh castShadow receiveShadow position={[0, 0.5, 0]}><coneGeometry args={[0.5, 1, 24]} /><meshStandardMaterial color={element.color} roughness={0.75} /></mesh>
-  }
-  if (element.kind === 'capsule') {
-    return <mesh castShadow receiveShadow position={[0, 0.5, 0]}><capsuleGeometry args={[0.25, 0.5, 8, 16]} /><meshStandardMaterial color={element.color} roughness={0.75} /></mesh>
-  }
-  if (element.kind === 'ramp') {
-    return <mesh castShadow receiveShadow geometry={rampGeometry}><meshStandardMaterial color={element.color} roughness={0.78} /></mesh>
-  }
-  if (element.kind === 'stairs') {
-    const count = 6
-    return (
-      <group>
-        {Array.from({ length: count }, (_, index) => {
-          const depth = 1 / count
-          const height = (index + 1) / count
-          return (
-            <mesh key={index} castShadow receiveShadow position={[0, height / 2, -0.5 + depth * (index + 0.5)]}>
-              <boxGeometry args={[1, height, depth]} />
-              <meshStandardMaterial color={element.color} roughness={0.82} />
-            </mesh>
-          )
-        })}
-      </group>
-    )
-  }
-  return null
+  const definition = getDirectorPrimitiveGeometry(element.kind)
+  if (!definition) return null
+  return (
+    <group>
+      {definition.parts.map((part) => (
+        <mesh key={part.id} castShadow receiveShadow position={part.position}>
+          <PrimitiveGeometry descriptor={part.geometry} />
+          <meshStandardMaterial color={element.color} roughness={part.roughness} />
+        </mesh>
+      ))}
+    </group>
+  )
 }
