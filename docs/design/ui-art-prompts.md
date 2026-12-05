@@ -2,6 +2,14 @@
 
 Mode: built-in `image_gen` (two independent cover generations, plus a transparent brand-mark generation and one cleanup edit). Generated on 2026-11-14. Covers were visually inspected for subject, cinematic lighting, cover framing, and absence of text/logos/UI. Selected originals are preserved in this repository; cover WebP files are compression-only derivatives. The logo production process is documented separately below.
 
+## ForgeKit homepage photograph
+
+Built-in ImageGen generated the source for `public/visuals/forgekit-set.webp` on 2026-12-05. The WebP preserves the original composition.
+
+```text
+Use case: photorealistic-natural. Asset type: landscape editorial photograph for the ForgeKit homepage. A low eye-level behind-the-scenes photograph inside a small independent film studio. In the near left foreground there is a real black cinema camera on a tripod with a matte box and visible controls, facing across the frame. On the near right, an open marked-up screenplay lies beside a pencil on a scuffed dark wooden worktable. Beyond it, a softly lit practical set has a warm amber Fresnel glow and cool blue-black shadows. Carefully frame both foreground subjects within the central 80 percent to accommodate a 4:3 crop. Restrained amber and charcoal, tactile materials, natural film grain, believable optics, documentary photography, true-to-life detail. Strong enough midtones to read on a dark website. No people, logos, legible text, graphic overlays, borders, or watermarks.
+```
+
 ## Script Studio cover
 
 - Original: `public/visuals/studio-cover.png`
