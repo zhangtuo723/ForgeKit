@@ -56,6 +56,28 @@ try {
     await expect("/api/studio/agent-keys",401,{method:"POST",data:{name:"blocked",permission:"write",expiresInDays:30}});
     await expect("/api/studio/agent-keys/unknown",401,{method:"DELETE"});
   });
+  await check("temporary reference requires write access and serves only a valid expiring link",async()=>{
+    const path="/api/studio/references";
+    const image=await sharp({create:{width:8,height:8,channels:3,background:"#008080"}}).png().toBuffer();
+    function form(ttl, bytes=image) {
+      const data=new FormData();
+      data.set("file",new Blob([bytes],{type:"image/png"}),"scene.png");
+      data.set("ttl",String(ttl));
+      return data;
+    }
+    await expect(path,403,{method:"POST",token:readToken,form:form(60)});
+    await expect(path,400,{method:"POST",form:form(86401)});
+    await expect(path,415,{method:"POST",form:form(60,Buffer.from("invalid"))});
+    const {url,bytes}= (await expect(path,201,{method:"POST",form:form(60)})).body.data;
+    const link=new URL(url).pathname;
+    assert.ok(link.startsWith(path+"/"));
+    const response=await fetch(new URL(link,base));
+    assert.equal(response.status,200);
+    assert.equal(response.headers.get("content-type"),"image/webp");
+    assert.equal((await response.arrayBuffer()).byteLength,bytes);
+    const changed=link.replace(/\d{13}-/,v=>String(Number(v.slice(0,-1))+60000)+"-");
+    await expect(changed,404,{token:""});
+  });
   await check("SQL pagination, stable pages, literal search, combined filters and boundary validation",async()=>{
     const records=[];
     for(let i=0;i<15;i++) records.push(await newScript(`paging-${i.toString().padStart(2,"0")}`,"分页正文",{status:i%2?"创作中":"草稿",genre:i===14?"唯一类型":"剧情",synopsis:i===13?"唯一梗概":""}));

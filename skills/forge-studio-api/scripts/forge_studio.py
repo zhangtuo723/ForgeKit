@@ -228,6 +228,11 @@ def build_parser():
         command = commands.add_parser(name)
         if name == "openapi":
             command.add_argument("--output", help="保存到新文件；省略时输出 JSON")
+    refs = commands.add_parser("references").add_subparsers(dest="action", required=True)
+    upload = refs.add_parser("upload", help="上传临时参考图，返回限时免登录链接")
+    upload.add_argument("file")
+    upload.add_argument("--ttl", type=positive_int, default=86400, help="有效秒数 60–86400")
+    upload.add_argument("--output", help="保存包含私密链接的 JSON，不在终端打印链接")
     for resource in ("scripts", "characters", "assets"):
         group = commands.add_parser(resource)
         actions = group.add_subparsers(dest="action", required=True)
@@ -288,6 +293,17 @@ def execute(args):
         return result
     path = "/" + args.resource
     action = args.action
+    if args.resource == "references":
+        if not 60 <= args.ttl <= 86400:
+            raise CliError("有效期应为 60 到 86400 秒。")
+        if args.output and Path(args.output).exists():
+            raise CliError("输出文件已存在。")
+        result = client.send("POST", path, multipart=multipart_file(
+            args.file, {"ttl": str(args.ttl)}, image=True
+        ))
+        if args.output:
+            return save_file(args.output, json.dumps(result, ensure_ascii=False).encode("utf-8"))
+        return result
     if action == "list":
         query = {}
         if args.page_size > 100:

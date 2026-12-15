@@ -37,10 +37,18 @@ export async function GET(request:Request) {
   return handle(request, async () =>{
     const spec={
       openapi:"3.0.3",
-      info:{title:"幕间 Studio Agent API",version:"1.2.0",description:"Authenticate external agents with Authorization: Bearer <API_KEY>. Create and revoke keys from the logged-in Integrations page. Read keys allow GET; write keys allow GET/POST/PATCH/DELETE. Browser-cookie writes require the matching Origin header. Bearer requests do not require Origin. Script, character and asset lists support page (default 1), pageSize (default 12, max 100), and q; responses include data and pagination. Scripts lists omit content (empty string); fetch the individual script before editing. Script PATCH requires its current revision and returns 409 on conflict. Keys cannot administer other keys. Image files are private; access through the authenticated file endpoint. No sample scripts or characters are seeded."},
+      info:{title:"幕间 Studio Agent API",version:"1.3.0",description:"Authenticate external agents with Authorization: Bearer <API_KEY>. Create and revoke keys from the logged-in Integrations page. Read keys allow GET; write keys allow GET/POST/PATCH/DELETE. Browser-cookie writes require the matching Origin header. Bearer requests do not require Origin. Script, character and asset lists support page (default 1), pageSize (default 12, max 100), and q; responses include data and pagination. Scripts lists omit content (empty string); fetch the individual script before editing. Script PATCH requires its current revision and returns 409 on conflict. Keys cannot administer other keys. Image files are private; access through the authenticated file endpoint. No sample scripts or characters are seeded."},
       servers:[{url:process.env.FORGE_APP_URL?new URL(process.env.FORGE_APP_URL).origin:new URL(request.url).origin}],
       security:[{bearerAuth:[]},{cookieAuth:[]}],
       paths:{
+        "/api/studio/references":{post:create("uploadReference","Write access required. Temporary static PNG/JPEG/WebP up to 10 MiB, normalized to WebP. Anyone with the link can read until expiry.",{
+          type:"object",required:["url","expiresAt","width","height","bytes","mime"],
+          properties:{url:{type:"string",format:"uri"},expiresAt:date,width:{type:"integer"},height:{type:"integer"},bytes:{type:"integer"},mime:string()}
+        },{type:"object",required:["file"],properties:{file:{type:"string",format:"binary"},ttl:{type:"integer",minimum:60,maximum:86400,default:86400}}},"multipart/form-data")},
+        "/api/studio/references/{key}":{get:{operationId:"getReference",summary:"Temporary bearer link",security:[],
+          parameters:[{name:"key",in:"path",required:true,schema:string()}],
+          responses:{"200":{description:"Temporary reference",content:{"image/webp":{schema:{type:"string",format:"binary"}}}},"404":{description:"Missing or expired"}}}},
+
         "/api/studio/scripts":{
           get:pagedOperation("listScripts","Search title, genre or synopsis; paginated scripts omit content", "Script", [{ name: "status", in: "query", schema: scriptInput.properties.status }]),
           post:create("createScript","Create a script",ref("Script"),{...scriptInput,required:["title"]})

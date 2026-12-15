@@ -147,14 +147,7 @@ export async function importScript(request:Request,actor:string) {
   const title=givenTitle?.trim() || file.name.replace(/\.(txt|md|markdown)$/i,"").slice(0,120);
   return saveScript({title,content},actor,undefined,file.name);
 }
-export async function uploadAsset(request:Request,actor:string) {
-  const form=await boundedForm(request,10*1024*1024+65536);
-  const file=uploadedFile(form,10*1024*1024);
-  const characterId=form.get("characterId"); if(typeof characterId!=="string") throw new ApiError(400,"请选择图片所属角色");
-  await characterById(characterId);
-  const supplied=form.get("name");
-  if(supplied!==null && typeof supplied!=="string") throw new ApiError(400,"图片名称格式无效");
-  const name=text({name:supplied?.trim()||file.name.replace(/\.[^.]+$/,"").slice(0,120)},"name","图片名称",120);
+export async function normalizeStudioImage(file:File) {
   const bytes=Buffer.from(await file.arrayBuffer());
   const png=bytes.length>=8 && bytes.subarray(0,8).equals(Buffer.from([137,80,78,71,13,10,26,10]));
   const jpeg=bytes.length>=3 && bytes[0]===255 && bytes[1]===216 && bytes[2]===255;
@@ -168,6 +161,17 @@ export async function uploadAsset(request:Request,actor:string) {
     const result=await image.rotate().webp({quality:90}).toBuffer({resolveWithObject:true});
     output=result.data; width=result.info.width; height=result.info.height;
   } catch(error) { if(error instanceof ApiError) throw error; throw new ApiError(400,"图片无法读取，请使用有效的 PNG、JPEG 或 WebP 图片（最多2500万像素）"); }
+  return {output,width,height};
+}
+export async function uploadAsset(request:Request,actor:string) {
+  const form=await boundedForm(request,10*1024*1024+65536);
+  const file=uploadedFile(form,10*1024*1024);
+  const characterId=form.get("characterId"); if(typeof characterId!=="string") throw new ApiError(400,"请选择图片所属角色");
+  await characterById(characterId);
+  const supplied=form.get("name");
+  if(supplied!==null && typeof supplied!=="string") throw new ApiError(400,"图片名称格式无效");
+  const name=text({name:supplied?.trim()||file.name.replace(/\.[^.]+$/,"").slice(0,120)},"name","图片名称",120);
+  const {output,width,height}=await normalizeStudioImage(file);
   const id=randomUUID();
   const staged=await stageCosUpload(id);
   let putConfirmed=false;

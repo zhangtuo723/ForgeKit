@@ -229,6 +229,22 @@ class CliTests(unittest.TestCase):
         self.assertEqual(code, 1)
         self.assertEqual(len(self.server.calls), before)
 
+    def test_reference_upload(self):
+        src = self.folder / "scene.png"
+        src.write_bytes(b"test")
+        output = self.folder / "response.json"
+        code, _, err = self.run_cli("references", "upload", str(src), "--ttl", "600", "--output", str(output))
+        self.assertEqual(code, 0, err)
+        self.assertTrue(output.is_file())
+        method, path, headers, data = self.server.calls[-1]
+        self.assertEqual((method, path), ("POST", "/api/studio/references"))
+        self.assertIn(b'name="ttl"', data)
+        self.assertIn(b'600', data)
+        before = len(self.server.calls)
+        for ttl in ("59", "86401"):
+            self.assertNotEqual(self.run_cli("references", "upload", str(src), "--ttl", ttl)[0], 0)
+        self.assertEqual(len(self.server.calls), before)
+
     def test_multipart_import_and_upload(self):
         for image in (False, True):
             with self.subTest(image=image):

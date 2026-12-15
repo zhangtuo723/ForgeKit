@@ -1,6 +1,6 @@
 ---
 name: forge-studio-api
-description: 通过 Agent API 连接 ForgeKit 幕间 Studio，查询或编辑剧本、人物和图片资产。用于工作室接入配置、连接排查及创作数据操作；3D 导演台使用 forge-director-api，修改网站源码、部署或数据库运维时不使用。
+description: 通过 Agent API 连接 ForgeKit 幕间 Studio，查询或编辑剧本、人物和图片资产，上传视频生成参考图并获取临时 HTTPS 直链。用于工作室接入配置、连接排查及创作数据操作；3D 导演台使用 forge-director-api，修改网站源码、部署或数据库运维时不使用。
 ---
 
 # ForgeKit Agent 接入
@@ -51,6 +51,18 @@ python scripts/forge_studio.py scripts update SCRIPT_ID --revision 7 --content-f
 | 接口定义 | `openapi`，可选 `--output studio-openapi.json` |
 
 CLI 成功退出码为 0，stdout 保留 API 的 `{"data": ...}` 包装；OpenAPI 输出原始定义对象。错误退出码为 1，stderr 输出 `{"error": "...", "status": 409}`（无 HTTP 响应时省略 status）；命令用法错误退出码为 2。文件下载/导出返回路径和大小；已有文件不会被覆盖。默认超时 30 秒，可在子命令前设置 `--timeout 60`。脚本不会自动重试请求，也不会自动获取 revision 后覆盖旧草稿。
+
+## 临时参考图直链
+
+在需要向用户指定的视频服务提供参考图时，使用写权限和原始本地图片。先核对上传授权及目标服务，生成计费确认仍由对应视频技能处理。
+
+~~~powershell
+python scripts/forge_studio.py references upload ./场景.png --ttl 86400 --output ./临时链接.json
+~~~
+
+调用 POST /references。单张静态 PNG、JPEG 或 WebP，最多 10 MiB、2500 万像素，按方向旋转并转为 WebP。无需人物 ID，不写入人物库。有效期 60–86400 秒，默认 24 小时。返回 data.url 和 data.expiresAt，另有宽高、字节数和 MIME。使用 --output 时写入新文件，仅打印路径和大小。省略时输出完整 JSON，适合进程间管道。
+
+持有链接者在到期前无需登录即可读取该图。只把 data.url 交给指定服务，不把 API 密钥交给收图方，不把完整链接贴入聊天、日志或版本库。过期后重新上传原图。此功能不能将现有人物资产 ID 直接转为外链。
 
 ## 定位与读取
 
